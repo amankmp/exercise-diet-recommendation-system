@@ -61,3 +61,13 @@ body{background:#C0C0C0;color:#101010}.site-header{background:rgba(192,192,192,.
 .principle h3,.team-member strong{color:#101010}.team-member small,.team-institution{color:#333}.site-footer{background:#C0C0C0;color:#303030}
 @media(max-width:700px){.main-nav{background:#C0C0C0;border-bottom-color:#777}.main-nav a{border-bottom-color:#999}.main-nav .nav-cta{border-color:#555}}
   
+/* Force black copy on the silver surface */
+body{background:#C0C0C0!important;color:#000!important}
+body *{color:#000!important}
+.hero-line:last-child{color:#000!important}
+.site-header,.main-nav{background:#C0C0C0!important}
+.hero-art,.form-grid input,.form-grid select,.button-red{background:#C0C0C0!important}
+.form-grid input,.form-grid select,.button-red{border:1px solid #8B0000!important}
+.check-row input:checked+span,.week-line .week-active,.outline-button:hover,.outline-button.selected{background:#C0C0C0!important;border-color:#8B0000!important}
+.plan-tab.active{border-color:#8B0000!important}
+@media(max-width:700px){.main-nav{background:#C0C0C0!important}}
