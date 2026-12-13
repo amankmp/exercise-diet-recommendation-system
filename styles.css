@@ -71,3 +71,4 @@ body *{color:#000!important}
 .check-row input:checked+span,.week-line .week-active,.outline-button:hover,.outline-button.selected{background:#C0C0C0!important;border-color:#8B0000!important}
 .plan-tab.active{border-color:#8B0000!important}
 @media(max-width:700px){.main-nav{background:#C0C0C0!important}}
+.hero-line:last-child{color:#8B0000!important}
