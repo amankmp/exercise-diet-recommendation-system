@@ -46,3 +46,18 @@ body{font-size:18px;line-height:1.65}
 
 @keyframes accessibleEnter{from{opacity:.25}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.hero-copy .hero-line,.hero-art{animation:accessibleEnter .55s ease-out both!important}.hero-copy .hero-line:nth-child(2){animation-delay:.12s!important}.barbell i,.barbell b{animation:none!important}}
+
+
+/* Silver page surface with black text */
+:root{--black:#C0C0C0;--ink:#101010;--paper:#C0C0C0;--white:#101010;--line:rgba(16,16,16,.32)}
+body{background:#C0C0C0;color:#101010}.site-header{background:rgba(192,192,192,.98);border-bottom-color:rgba(16,16,16,.22)}
+.wordmark,.main-nav,.nav-cta{color:#101010!important}.main-nav{color:#171717}.main-nav a:hover,.text-link:hover{color:#8B0000}.nav-cta{border-color:#555}.menu-toggle span{background:#101010}
+.eyebrow{color:#303030}.hero-lede,.hero-note,.hero-bottom{color:#252525}.hero-bottom{border-color:#777}
+.hero-art{background:#C0C0C0;color:#101010;border:1px solid #777;border-left:4px solid #8B0000}.art-topline,.art-foot{color:#303030}.art-title,.art-workout strong,.art-meal strong{color:#101010}.week-line{color:#454545;border-color:#777}.art-workout,.art-meal{border-color:#888}.art-workout small,.art-meal small,.meal-index{color:#333}.barbell i,.barbell b{background:#101010}.plate{border-color:#303030}.plate span{border-color:#666}
+.section-light{background:#C0C0C0;color:#101010}.approach-intro p,.approach-step p,.team-intro>p:not(.eyebrow),.principle p{color:#303030}.approach-step,.team-member,.team-institution{border-color:#777}.approach-step>span,.principle>span,.team-member>span{color:#8B0000}
+.planner-heading>p,.planner-aside,.safety-copy{color:#303030}.form-section,.principle{border-color:#777}.form-kicker,.aside-label,.team-list .form-kicker{color:#333}.form-grid>label,.allergy-set legend{color:#101010}.form-grid input,.form-grid select{background:#D2D2D2;color:#101010;border-color:#555}.form-grid input::placeholder{color:#555}.form-grid small,.unit{color:#444}.check-row span{color:#101010;border-color:#666}.check-row input:checked+span{background:#8B0000;border-color:#8B0000;color:#fff}.check-row-safety span{color:#101010}.planner-aside{color:#303030}.aside-mark{border-color:#555;color:#101010}.aside-rule{background:#777}.clear-button{color:#101010;border-color:#555}
+.outline-button{color:#101010;border-color:#555}.outline-button:hover,.outline-button.selected{background:#8B0000;color:#fff;border-color:#8B0000}.plan-tab{color:#333}.plan-tab.active{color:#8B0000;border-color:#8B0000}
+.metric-label,.metric-note,.meal-item small,.meal-item p,.feedback button,.health-disclaimer{color:#333}.meal-day,.training-day,.saved-plans{border-color:#888}.meal-item{border-left-color:#8B0000}.feedback button.chosen{color:#8B0000;border-color:#8B0000}.training-day p{color:#333}.rest-label{color:#444}.saved-item{border-color:#888}.saved-item small,.saved-empty{color:#333}
+.principle h3,.team-member strong{color:#101010}.team-member small,.team-institution{color:#333}.site-footer{background:#C0C0C0;color:#303030}
+@media(max-width:700px){.main-nav{background:#C0C0C0;border-bottom-color:#777}.main-nav a{border-bottom-color:#999}.main-nav .nav-cta{border-color:#555}}
+  
