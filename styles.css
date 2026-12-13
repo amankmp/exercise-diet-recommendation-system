@@ -42,3 +42,7 @@ body{font-size:18px;line-height:1.65}
 @media(max-width:700px){body{font-size:17px}.main-nav{font-size:16px}.eyebrow{font-size:12px}.hero-lede{font-size:18px}.hero-note{font-size:13px}.hero-bottom{font-size:10px}.approach-intro p,.team-intro>p:not(.eyebrow){font-size:16px}.approach-step p,.principle p{font-size:15px}.form-grid>label{font-size:14px}.planner-aside{font-size:14px}.section-wrap{width:calc(100% - 40px)}}
 @media(max-width:400px){h1{font-size:40px}.hero-lede{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.hero-copy .hero-line,.hero-art,.barbell i,.barbell b{animation:none}.reveal{transform:none;transition:none}}
+
+
+@keyframes accessibleEnter{from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.hero-copy .hero-line,.hero-art{animation:accessibleEnter .55s ease-out both!important}.hero-copy .hero-line:nth-child(2){animation-delay:.12s!important}.barbell i,.barbell b{animation:none!important}}
