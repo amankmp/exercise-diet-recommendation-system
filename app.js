@@ -96,21 +96,27 @@ function buildMeals(profile, estimateResult, count) {
   if (!ranked) return null;
   const selected = {};
   slots.forEach(slot => selected[slot] = ranked.filter(meal => meal.type === slot));
-  const previous = {};
   return Array.from({length: count}, (_, dayIndex) => ({
     day: days[dayIndex],
     items: slots.map(slot => {
       const candidates = selected[slot];
-      const meal = candidates[(dayIndex + (previous[slot] || 0)) % candidates.length];
-      previous[slot] = (previous[slot] || 0) + 1;
-      return meal;
+      return candidates[dayIndex % candidates.length];
     })
   }));
 }
 
 function buildTraining(profile) {
   const entries = training[profile.setting][profile.equipment];
-  return days.map((day, index) => ({day, activity: entries[index]}));
+  const levelGuidance = {
+    beginner: "Choose an easy variation and focus on controlled movement.",
+    intermediate: "Use a comfortable challenge and increase resistance gradually.",
+    advanced: "Choose a challenging load while keeping clean form."
+  };
+  return days.map((day, index) => {
+    const activity = entries[index];
+    const guidance = /rest|walk|mobility|cycling/i.test(activity) ? "" : ` ${levelGuidance[profile.level]}`;
+    return {day, activity:activity + guidance};
+  });
 }
 
 function renderMetrics(estimateResult) {
