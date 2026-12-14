@@ -106,3 +106,4 @@ h1{font-size:clamp(40px,5vw,64px)}h2{font-size:clamp(34px,4vw,52px)}h3{font-size
 .aside-mark{display:flex;align-items:center;justify-content:center;gap:3px;width:100px;height:48px;margin:0 0 24px;line-height:1;overflow:hidden;font-size:23px}
 .aside-mark span{position:static;line-height:1}
 @media(max-width:700px){.main-nav{background:#8B0000!important}.main-nav a{border-bottom-color:#680000!important}}
+.site-header .wordmark span:not(.mark){color:#C0C0C0!important}
