@@ -95,3 +95,14 @@ h1{font-size:clamp(40px,5vw,64px)}h2{font-size:clamp(34px,4vw,52px)}h3{font-size
 .reveal{transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
 @media(max-width:700px){body{font-size:17px}.main-nav{background:#C0C0C0!important}.main-nav a{border-bottom-color:#999}.section-wrap{width:calc(100% - 40px)}.form-grid>label{font-size:15px}.approach-intro p,.team-intro>p:not(.eyebrow){font-size:16px}.approach-step p,.principle p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.reveal{transform:none;transition:none}}
+
+/* Header color requested; keep its labels legible on red */
+.site-header,.main-nav,.main-nav.open{background:#8B0000!important;border-color:#680000!important}
+.site-header .wordmark,.site-header .main-nav,.site-header .main-nav a{color:#C0C0C0!important}
+.site-header .main-nav a[aria-current=page]{text-decoration-color:#C0C0C0}
+.site-header .main-nav a:hover,.site-header .main-nav a:focus-visible{color:#000!important;background:#C0C0C0!important}
+.site-header .menu-toggle span{background:#C0C0C0!important}
+.site-header .mark{background:#C0C0C0!important;color:#000!important}
+.aside-mark{display:flex;align-items:center;justify-content:center;gap:3px;width:100px;height:48px;margin:0 0 24px;line-height:1;overflow:hidden;font-size:23px}
+.aside-mark span{position:static;line-height:1}
+@media(max-width:700px){.main-nav{background:#8B0000!important}.main-nav a{border-bottom-color:#680000!important}}
