@@ -250,3 +250,130 @@ if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("is-visible"); observer.unobserve(entry.target); } }), {threshold:.12});
   document.querySelectorAll(".reveal").forEach(element => observer.observe(element));
 } else document.querySelectorAll(".reveal").forEach(element => element.classList.add("is-visible"));
+
+const foodSearchForm = document.querySelector("#food-search-form");
+if (foodSearchForm) {
+  const searchInput = document.querySelector("#food-query");
+  const searchStatus = document.querySelector("#food-search-status");
+  const searchResults = document.querySelector("#food-search-results");
+  const diaryList = document.querySelector("#food-diary-list");
+  const chart = document.querySelector("#nutrition-chart");
+  const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
+  const cacheKey = "ff-food-search-cache-v1";
+  let displayedFoods = [];
+  let diary = readStore("ff-food-diary-v1", {date:todayKey, items:[]});
+  if (!diary || diary.date !== todayKey || !Array.isArray(diary.items)) diary = {date:todayKey, items:[]};
+
+  const numOrNull = value => { if (value == null || String(value).trim() === "") return null; const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : null; };
+  const formatAmount = (value, digits=1) => value == null ? "—" : Number(value).toLocaleString(undefined,{maximumFractionDigits:digits});
+  const productNutrition = product => {
+    const n = product.nutriments || {};
+    const read = (...keys) => { for (const key of keys) { const value = numOrNull(n[key]); if (value != null) return value; } return null; };
+    let kcal = read("energy-kcal_100g");
+    if (kcal == null) { const kj = read("energy_100g"); if (kj != null) kcal = kj / 4.184; }
+    let sodium = read("sodium_100g");
+    if (sodium != null) sodium *= 1000;
+    else { const salt = read("salt_100g"); if (salt != null) sodium = salt * 400; }
+    return {kcal, protein:read("proteins_100g","protein_100g"), carbs:read("carbohydrates_100g","carbohydrate_100g"), fat:read("fat_100g"), fiber:read("fiber_100g"), sugars:read("sugars_100g","sugar_100g"), saturatedFat:read("saturated-fat_100g"), sodium};
+  };
+  const imageFor = product => {
+    const value = product.image_front_small_url || product.image_front_url || product.image_url || "";
+    return /^https:\/\//i.test(value) ? value : "";
+  };
+  const renderFoodResults = foods => {
+    displayedFoods = foods;
+    if (!foods.length) { searchResults.innerHTML = `<p class="food-empty">No matching products with nutrition details were found. Try another name or add the food manually.</p>`; return; }
+    searchResults.innerHTML = foods.map((food,index) => {
+      const image = imageFor(food);
+      const nutrients = productNutrition(food);
+      const brand = food.brands ? `<p class="food-brand">${escapeHtml(food.brands)}</p>` : "";
+      const code = String(food.code || "");
+      const productUrl = /^\d{5,20}$/.test(code) ? `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}` : "https://world.openfoodfacts.org/";
+      return `<article class="food-result"><div class="food-photo">${image ? `<img src="${escapeHtml(image)}" alt="Photo of ${escapeHtml(food.product_name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span>No photo</span>`}</div><div class="food-result-copy"><h2>${escapeHtml(food.product_name)}</h2>${brand}<p class="food-per-100">Per 100 g: ${formatAmount(nutrients.kcal,0)} kcal · protein ${formatAmount(nutrients.protein)} g · carbs ${formatAmount(nutrients.carbs)} g · fat ${formatAmount(nutrients.fat)} g</p><a class="food-source" href="${productUrl}" target="_blank" rel="noopener">Product data and photo: Open Food Facts</a></div><div class="food-add-control"><label>Amount in grams<input type="number" min="1" max="5000" step="1" value="100" data-grams="${index}"></label><button class="button button-red" type="button" data-add-food="${index}">Add to today</button></div></article>`;
+    }).join("");
+    searchResults.querySelectorAll("[data-add-food]").forEach(button => button.addEventListener("click", () => {
+      const index = Number(button.dataset.addFood), food = displayedFoods[index];
+      const grams = Number(searchResults.querySelector(`[data-grams="${index}"]`)?.value);
+      if (!food || !Number.isFinite(grams) || grams <= 0 || grams > 5000) { searchStatus.textContent = "Enter an amount between 1 and 5,000 grams."; return; }
+      addFood({name:food.product_name, brand:food.brands || "", image:imageFor(food), code:String(food.code || ""), source:"Open Food Facts", nutrients:productNutrition(food)}, grams);
+      searchStatus.textContent = `${food.product_name} added to today's diary.`;
+    }));
+  };
+  const safeFoodData = product => {
+    const name = String(product.product_name || "").trim();
+    const nutrients = productNutrition(product);
+    return name && Object.values(nutrients).some(value => value != null) ? {...product, product_name:name} : null;
+  };
+  const searchFoods = async query => {
+    const key = query.toLocaleLowerCase();
+    const cache = readStore(cacheKey, {});
+    if (cache[key] && cache[key].expires > Date.now()) { renderFoodResults(cache[key].foods); searchStatus.textContent = `${cache[key].foods.length} cached results for “${query}”.`; return; }
+    const times = readStore("ff-food-search-times-v1", []).filter(time => Number.isFinite(time) && Date.now()-time < 60000);
+    if (times.length >= 9) { searchStatus.textContent = "Search limit reached for this minute. Please wait before searching again."; return; }
+    times.push(Date.now()); writeStore("ff-food-search-times-v1",times);
+    searchStatus.textContent = "Searching the food catalogue…";
+    searchResults.innerHTML = "";
+    try {
+      const params = new URLSearchParams({search_terms:query,search_simple:"1",action:"process",json:"1",page_size:"10",fields:"code,product_name,brands,quantity,image_front_small_url,image_front_url,nutriments",app_name:"FormAndFuel",app_version:"1.0"});
+      const response = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?${params.toString()}`, {headers:{Accept:"application/json"}});
+      if (!response.ok) throw new Error(`Search service returned ${response.status}.`);
+      const data = await response.json();
+      const foods = (Array.isArray(data.products) ? data.products : []).map(safeFoodData).filter(Boolean);
+      cache[key] = {expires:Date.now()+30*60*1000,foods};
+      writeStore(cacheKey,cache);
+      renderFoodResults(foods);
+      searchStatus.textContent = `${foods.length} results for “${query}”. Product details come from community contributions.`;
+    } catch (error) {
+      searchStatus.textContent = "The food catalogue could not be reached. You can still add the food manually below.";
+      searchResults.innerHTML = `<p class="food-empty">Search is temporarily unavailable. Try again later or use the manual entry form.</p>`;
+    }
+  };
+
+  function addFood(food, grams) {
+    diary.items.push({id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:food.name,brand:food.brand,image:food.image,code:food.code,source:food.source,grams,nutrients:food.nutrients});
+    writeStore("ff-food-diary-v1",diary);
+    renderDiary();
+  }
+  function totals() {
+    const keys=["kcal","protein","carbs","fat","fiber","sugars","saturatedFat","sodium"];
+    return Object.fromEntries(keys.map(key=>{const items=diary.items.filter(item=>item.nutrients?.[key]!=null);return [key,items.length?items.reduce((sum,item)=>sum+item.nutrients[key]*item.grams/100,0):null];}));
+  }
+  function targetSet() {
+    const current=readStore("ff-current-plan",null);
+    const weight=Number(current?.profile?.weight);
+    const energy=Number(current?.plan?.estimates?.target);
+    return {energy:Number.isFinite(energy)&&energy>0?energy:null,proteinLow:Number.isFinite(weight)&&weight>0?weight*1.4:null,proteinHigh:Number.isFinite(weight)&&weight>0?weight*2:null};
+  }
+  function progressRow(label,value,target,unit,detail="") {
+    const known=value!=null;
+    const pct=known&&target?Math.min(100,value/target*100):0;
+    return `<li class="nutrition-row"><div class="nutrition-row-label"><strong>${label}</strong><span>${known?`${formatAmount(value,unit==="kcal"?0:1)} ${unit}`:"No nutrition value listed"}${detail?` · ${detail}`:""}</span></div><div class="nutrition-track" role="progressbar" aria-label="${label} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${pct}%"></span></div></li>`;
+  }
+  function renderDiary() {
+    const t=totals(), targets=targetSet();
+    if (!diary.items.length) diaryList.innerHTML=`<p class="food-empty">Nothing logged today. Search for a food and add its amount in grams.</p>`;
+    else diaryList.innerHTML=diary.items.map(item=>{
+      const sourceUrl=item.code?`https://world.openfoodfacts.org/product/${encodeURIComponent(item.code)}`:"";
+      return `<article class="food-log-item"><div class="food-log-photo">${item.image?`<img src="${escapeHtml(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>No photo</span>`}</div><div class="food-log-name"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.brand || item.source || "Manually added")} · ${formatAmount(item.grams,0)} g</span>${sourceUrl?`<a href="${sourceUrl}" target="_blank" rel="noopener">Source details</a>`:""}</div><p class="food-log-nutrients">${formatAmount(item.nutrients.kcal==null?null:item.nutrients.kcal*item.grams/100,0)} kcal<br>${formatAmount(item.nutrients.protein==null?null:item.nutrients.protein*item.grams/100)} g protein</p><button class="clear-button" type="button" data-remove-food="${escapeHtml(item.id)}">Remove</button></article>`;
+    }).join("");
+    diaryList.querySelectorAll("[data-remove-food]").forEach(button=>button.addEventListener("click",()=>{diary.items=diary.items.filter(item=>item.id!==button.dataset.removeFood);writeStore("ff-food-diary-v1",diary);renderDiary();}));
+    const energyTarget=targets.energy;
+    const proteinTarget=targets.proteinHigh || 50;
+    const proteinDetail=targets.proteinLow!=null?`reference range ${formatAmount(targets.proteinLow)}–${formatAmount(targets.proteinHigh)} g`:`label reference 50 g`;
+    chart.innerHTML=`<p class="target-note">${energyTarget?`Energy target uses your saved planner estimate (${formatAmount(energyTarget,0)} kcal).`:`Create a planner profile for an energy estimate.`} Protein uses ${targets.proteinLow!=null?`an exercise reference range based on your saved weight.`:`the general label reference until a planner profile is saved.`}</p><ul class="nutrition-chart-list">${progressRow("Energy",t.kcal,energyTarget,"kcal",energyTarget?"personal estimate":"set up planner")}${progressRow("Protein",t.protein,proteinTarget,"g",proteinDetail)}${progressRow("Carbohydrate",t.carbs,275,"g","label reference")}${progressRow("Total fat",t.fat,78,"g","label reference")}${progressRow("Fiber",t.fiber,28,"g","label reference")}${progressRow("Saturated fat",t.saturatedFat,20,"g","label reference")}${progressRow("Sodium",t.sodium,2300,"mg","label reference")}</ul><p class="target-note">Carbohydrate, fat, fiber and sodium targets are FDA label references for general nutrition information, not personalized prescriptions. Nutrition labels and database entries may be incomplete.</p>`;
+  }
+  foodSearchForm.addEventListener("submit",event=>{event.preventDefault();const query=searchInput.value.trim();if(query.length<2){searchStatus.textContent="Enter at least two characters to search.";return;}searchFoods(query);});
+  document.querySelector("#clear-food-diary")?.addEventListener("click",()=>{diary.items=[];writeStore("ff-food-diary-v1",diary);renderDiary();searchStatus.textContent="Today's food diary was cleared.";});
+  const manualToggle=document.querySelector("#toggle-manual-food");
+  const manualForm=document.querySelector("#manual-food-form");
+  manualToggle?.addEventListener("click",()=>{manualForm.hidden=!manualForm.hidden;manualToggle.setAttribute("aria-expanded",String(!manualForm.hidden));});
+  manualForm?.addEventListener("submit",event=>{
+    event.preventDefault();const data=new FormData(manualForm);const get=name=>numOrNull(data.get(name));
+    const name=String(data.get("name")||"").trim(),grams=get("grams"),image=String(data.get("image")||"").trim();
+    if(!name||!grams||grams>5000){document.querySelector("#manual-food-status").textContent="Add a name and a gram amount between 1 and 5,000.";return;}
+    let safeImage="";if(image){try{const url=new URL(image);if(url.protocol==="https:")safeImage=url.href;}catch{}}
+    addFood({name,brand:"",image:safeImage,code:"",source:"Manual entry",nutrients:{kcal:get("kcal"),protein:get("protein"),carbs:get("carbs"),fat:get("fat"),fiber:get("fiber"),sugars:get("sugars"),saturatedFat:get("saturatedFat"),sodium:get("sodium")}},grams);
+    manualForm.reset();document.querySelector("#manual-food-status").textContent=`${name} added to today's diary.`;
+  });
+  renderDiary();
+}

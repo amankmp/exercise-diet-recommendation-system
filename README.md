@@ -10,6 +10,7 @@
 - Age and safety screening before recommendations are shown.
 - Meal suggestions filtered by diet and declared allergens, and a seven-day home or gym routine filtered by setting and equipment.
 - Meal feedback that affects later rankings, saved plans, and clear-data controls using this browser's local storage.
+- Food search, gram-based logging, local daily diaries and a nutrition chart with personalized energy estimates and clearly labeled reference values.
 
 The report describes a proposed Flask, scikit-learn and MySQL architecture. This deliverable is a front-end prototype: it uses a small hand-curated demonstration catalog and browser local storage. It does not implement account registration, a Flask API, MySQL persistence, administrator tools, or a validated clinical recommendation model. Saved data stays in the current browser and is not synced between devices.
 
