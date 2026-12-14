@@ -259,7 +259,7 @@ if (foodSearchForm) {
   const diaryList = document.querySelector("#food-diary-list");
   const chart = document.querySelector("#nutrition-chart");
   const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
-  const cacheKey = "ff-food-search-cache-v1";
+  const cacheKey = "ff-food-search-cache-v3";
   let displayedFoods = [];
   let diary = readStore("ff-food-diary-v1", {date:todayKey, items:[]});
   if (!diary || diary.date !== todayKey || !Array.isArray(diary.items)) diary = {date:todayKey, items:[]};
@@ -288,49 +288,72 @@ if (foodSearchForm) {
       const nutrients = productNutrition(food);
       const brand = food.brands ? `<p class="food-brand">${escapeHtml(food.brands)}</p>` : "";
       const code = String(food.code || "");
-      const productUrl = /^\d{5,20}$/.test(code) ? `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}` : "https://world.openfoodfacts.org/";
-      return `<article class="food-result"><div class="food-photo">${image ? `<img src="${escapeHtml(image)}" alt="Photo of ${escapeHtml(food.product_name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span>No photo</span>`}</div><div class="food-result-copy"><h2>${escapeHtml(food.product_name)}</h2>${brand}<p class="food-per-100">Per 100 g: ${formatAmount(nutrients.kcal,0)} kcal · protein ${formatAmount(nutrients.protein)} g · carbs ${formatAmount(nutrients.carbs)} g · fat ${formatAmount(nutrients.fat)} g</p><a class="food-source" href="${productUrl}" target="_blank" rel="noopener">Product data and photo: Open Food Facts</a></div><div class="food-add-control"><label>Amount in grams<input type="number" min="1" max="5000" step="1" value="100" data-grams="${index}"></label><button class="button button-red" type="button" data-add-food="${index}">Add to today</button></div></article>`;
+      const productUrl = /^\d+$/.test(code) ? `https://fdc.nal.usda.gov/food-details/${encodeURIComponent(code)}/nutrients` : "https://fdc.nal.usda.gov/";
+      const photoLink = food.image_source_url ? `<a class="food-source" href="${escapeHtml(food.image_source_url)}" target="_blank" rel="noopener">Photo: Wikimedia Commons</a>` : "";
+      return `<article class="food-result"><div class="food-photo">${image ? `<img src="${escapeHtml(image)}" alt="Representative photo of ${escapeHtml(food.product_name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span>No photo available</span>`}</div><div class="food-result-copy"><h2>${escapeHtml(food.product_name)}</h2>${brand}<p class="food-per-100">Per 100 g: ${formatAmount(nutrients.kcal,0)} kcal · protein ${formatAmount(nutrients.protein)} g · carbs ${formatAmount(nutrients.carbs)} g · fat ${formatAmount(nutrients.fat)} g</p><a class="food-source" href="${productUrl}" target="_blank" rel="noopener">Nutrition data: USDA FoodData Central</a>${photoLink}</div><div class="food-add-control"><label>Amount in grams<input type="number" min="1" max="5000" step="1" value="100" data-grams="${index}"></label><button class="button button-red" type="button" data-add-food="${index}">Add to today</button></div></article>`;
     }).join("");
     searchResults.querySelectorAll("[data-add-food]").forEach(button => button.addEventListener("click", () => {
       const index = Number(button.dataset.addFood), food = displayedFoods[index];
       const grams = Number(searchResults.querySelector(`[data-grams="${index}"]`)?.value);
       if (!food || !Number.isFinite(grams) || grams <= 0 || grams > 5000) { searchStatus.textContent = "Enter an amount between 1 and 5,000 grams."; return; }
-      addFood({name:food.product_name, brand:food.brands || "", image:imageFor(food), code:String(food.code || ""), source:"Open Food Facts", nutrients:productNutrition(food)}, grams);
+      addFood({name:food.product_name, brand:food.brands || "", image:imageFor(food), imageSourceUrl:food.image_source_url || "", code:String(food.code || ""), source:"USDA FoodData Central", nutrients:productNutrition(food)}, grams);
       searchStatus.textContent = `${food.product_name} added to today's diary.`;
     }));
   };
-  const safeFoodData = product => {
-    const name = String(product.product_name || "").trim();
-    const nutrients = productNutrition(product);
-    return name && Object.values(nutrients).some(value => value != null) ? {...product, product_name:name} : null;
+  const safeFoodData = food => {
+    const name = String(food.description || "").trim();
+    const branded = food.dataType === "Branded";
+    const serving = Number(food.servingSize);
+    if (branded && (food.servingSizeUnit?.toLowerCase() !== "g" || serving <= 0)) return null;
+    const factor = branded && food.servingSizeUnit?.toLowerCase() === "g" && serving > 0 ? 100 / serving : 1;
+    const found = Object.fromEntries((food.foodNutrients || []).map(item => [Number(item.nutrientId), numOrNull(item.value) == null ? null : Number(item.value) * factor]));
+    const n = id => found[id] == null ? "" : found[id];
+    const nutrients = {
+      "energy-kcal_100g":n(1008), "proteins_100g":n(1003), "carbohydrates_100g":n(1005), "fat_100g":n(1004),
+      "fiber_100g":n(1079), "sugars_100g":n(2000), "saturated-fat_100g":n(1258), "sodium_100g":found[1093] == null ? "" : found[1093] / 1000
+    };
+    return name && Object.values(nutrients).some(value => value !== "") ? {
+      product_name:name, brands:[food.dataType,food.brandName || food.brandOwner].filter(Boolean).join(" · "), code:String(food.fdcId || ""), nutrients
+    } : null;
+  };
+  const findFoodPhotos = async query => {
+    const params = new URLSearchParams({action:"query",generator:"search",gsrsearch:`file:${query} food`,gsrnamespace:"6",gsrlimit:"10",prop:"imageinfo",iiprop:"url",iiurlwidth:"360",format:"json",origin:"*"});
+    const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`, {headers:{Accept:"application/json"}});
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Object.values(data.query?.pages || {}).map(page => page.imageinfo?.[0]).filter(info => info?.thumburl && info?.descriptionurl).map(info => ({url:info.thumburl,source:info.descriptionurl}));
   };
   const searchFoods = async query => {
     const key = query.toLocaleLowerCase();
     const cache = readStore(cacheKey, {});
     if (cache[key] && cache[key].expires > Date.now()) { renderFoodResults(cache[key].foods); searchStatus.textContent = `${cache[key].foods.length} cached results for “${query}”.`; return; }
-    const times = readStore("ff-food-search-times-v1", []).filter(time => Number.isFinite(time) && Date.now()-time < 60000);
-    if (times.length >= 9) { searchStatus.textContent = "Search limit reached for this minute. Please wait before searching again."; return; }
-    times.push(Date.now()); writeStore("ff-food-search-times-v1",times);
-    searchStatus.textContent = "Searching the food catalogue…";
+    const times = readStore("ff-food-search-times-v2", []).filter(time => Number.isFinite(time) && Date.now()-time < 3600000);
+    if (times.length >= 8) { searchStatus.textContent = "Search limit reached for this hour. Please wait before searching again."; return; }
+    times.push(Date.now());
+    writeStore("ff-food-search-times-v2",times);
+    searchStatus.textContent = "Searching nutrition data and matching food photos…";
     searchResults.innerHTML = "";
     try {
-      const params = new URLSearchParams({search_terms:query,search_simple:"1",action:"process",json:"1",page_size:"10",fields:"code,product_name,brands,quantity,image_front_small_url,image_front_url,nutriments",app_name:"FormAndFuel",app_version:"1.0"});
-      const response = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?${params.toString()}`, {headers:{Accept:"application/json"}});
+      const params = new URLSearchParams({api_key:"DEMO_KEY",query,pageSize:"10",pageNumber:"1",dataType:"Foundation,SR Legacy,Survey (FNDDS),Branded"});
+      const [response, photos] = await Promise.all([
+        fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?${params.toString()}`, {headers:{Accept:"application/json"}}),
+        findFoodPhotos(query).catch(() => [])
+      ]);
       if (!response.ok) throw new Error(`Search service returned ${response.status}.`);
       const data = await response.json();
-      const foods = (Array.isArray(data.products) ? data.products : []).map(safeFoodData).filter(Boolean);
+      const foods = (Array.isArray(data.foods) ? data.foods : []).map(safeFoodData).filter(Boolean).map((food,index) => ({...food,image_front_small_url:photos[index % Math.max(photos.length,1)]?.url || "",image_source_url:photos[index % Math.max(photos.length,1)]?.source || ""}));
       cache[key] = {expires:Date.now()+30*60*1000,foods};
       writeStore(cacheKey,cache);
       renderFoodResults(foods);
-      searchStatus.textContent = `${foods.length} results for “${query}”. Product details come from community contributions.`;
+      searchStatus.textContent = `${foods.length} results for “${query}”. Nutrition data: USDA FoodData Central; photos are representative Wikimedia Commons images.`;
     } catch (error) {
-      searchStatus.textContent = "The food catalogue could not be reached. You can still add the food manually below.";
-      searchResults.innerHTML = `<p class="food-empty">Search is temporarily unavailable. Try again later or use the manual entry form.</p>`;
+      searchStatus.textContent = "The food database could not be reached. You can still add the food manually below.";
+      searchResults.innerHTML = `<p class="food-empty">Food search is temporarily unavailable. Try again later or use the manual entry form.</p>`;
     }
   };
 
   function addFood(food, grams) {
-    diary.items.push({id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:food.name,brand:food.brand,image:food.image,code:food.code,source:food.source,grams,nutrients:food.nutrients});
+    diary.items.push({id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:food.name,brand:food.brand,image:food.image,imageSourceUrl:food.imageSourceUrl || "",code:food.code,source:food.source,grams,nutrients:food.nutrients});
     writeStore("ff-food-diary-v1",diary);
     renderDiary();
   }
@@ -353,8 +376,8 @@ if (foodSearchForm) {
     const t=totals(), targets=targetSet();
     if (!diary.items.length) diaryList.innerHTML=`<p class="food-empty">Nothing logged today. Search for a food and add its amount in grams.</p>`;
     else diaryList.innerHTML=diary.items.map(item=>{
-      const sourceUrl=item.code?`https://world.openfoodfacts.org/product/${encodeURIComponent(item.code)}`:"";
-      return `<article class="food-log-item"><div class="food-log-photo">${item.image?`<img src="${escapeHtml(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>No photo</span>`}</div><div class="food-log-name"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.brand || item.source || "Manually added")} · ${formatAmount(item.grams,0)} g</span>${sourceUrl?`<a href="${sourceUrl}" target="_blank" rel="noopener">Source details</a>`:""}</div><p class="food-log-nutrients">${formatAmount(item.nutrients.kcal==null?null:item.nutrients.kcal*item.grams/100,0)} kcal<br>${formatAmount(item.nutrients.protein==null?null:item.nutrients.protein*item.grams/100)} g protein</p><button class="clear-button" type="button" data-remove-food="${escapeHtml(item.id)}">Remove</button></article>`;
+      const sourceUrl=item.code?`https://fdc.nal.usda.gov/food-details/${encodeURIComponent(item.code)}/nutrients`:"";
+      return `<article class="food-log-item"><div class="food-log-photo">${item.image?`<img src="${escapeHtml(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>No photo</span>`}</div><div class="food-log-name"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.brand || item.source || "Manually added")} · ${formatAmount(item.grams,0)} g</span>${sourceUrl?`<a href="${sourceUrl}" target="_blank" rel="noopener">Nutrition data: USDA</a>`:""}${item.imageSourceUrl?`<a href="${escapeHtml(item.imageSourceUrl)}" target="_blank" rel="noopener">Photo: Wikimedia Commons</a>`:""}</div><p class="food-log-nutrients">${formatAmount(item.nutrients.kcal==null?null:item.nutrients.kcal*item.grams/100,0)} kcal<br>${formatAmount(item.nutrients.protein==null?null:item.nutrients.protein*item.grams/100)} g protein</p><button class="clear-button" type="button" data-remove-food="${escapeHtml(item.id)}">Remove</button></article>`;
     }).join("");
     diaryList.querySelectorAll("[data-remove-food]").forEach(button=>button.addEventListener("click",()=>{diary.items=diary.items.filter(item=>item.id!==button.dataset.removeFood);writeStore("ff-food-diary-v1",diary);renderDiary();}));
     const energyTarget=targets.energy;
