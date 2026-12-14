@@ -33,7 +33,7 @@ const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 const slots = ["Breakfast", "Lunch", "Snack", "Dinner"];
 const form = document.querySelector("#profile-form");
 const results = document.querySelector("#results");
-const formMessage = document.querySelector("#form-message");
+const formMessage = document.querySelector("#form-message, #page-message");
 let currentProfile = null;
 let currentPlan = null;
 let dayCount = 7;
@@ -156,6 +156,7 @@ function showTab(name) {
 function renderSaved() {
   const saved = readStore("ff-saved", []);
   const target = document.querySelector("#saved-plans");
+  if (!target) return;
   if (!saved.length) { target.innerHTML = `<p class="saved-empty">No saved plans yet. Generate a plan and save it here for this device.</p>`; return; }
   target.innerHTML = saved.map((plan, index) => `<article class="saved-item"><div><strong>${escapeHtml(plan.title)}</strong><small>${escapeHtml(plan.date)} · ${escapeHtml(plan.dietLabel)} · ${escapeHtml(plan.settingLabel)}</small></div><div class="saved-actions"><button class="outline-button small" type="button" data-open-saved="${index}">Open</button><button class="outline-button small" type="button" data-delete-saved="${index}">Delete</button></div></article>`).join("");
   target.querySelectorAll("[data-open-saved]").forEach(button => button.addEventListener("click", () => {
@@ -181,31 +182,69 @@ function generate() {
   if (profile.goal === "fatloss" && estimates.bmi < 18.5) { /* target remains at maintenance; no calorie reduction is applied */ }
   currentProfile = profile;
   currentPlan = {estimates, training:buildTraining(profile)};
-  renderMetrics(estimates); renderMeals(); renderTraining();
-  results.hidden = false; showTab("meals");
-  results.scrollIntoView({behavior:"smooth",block:"start"});
+  if (!writeStore("ff-current-plan", {profile:currentProfile, plan:currentPlan})) {
+    formMessage.textContent = "This browser could not store your plan. Please allow local storage and try again.";
+    return;
+  }
+  window.location.assign("results.html");
 }
 
-form.addEventListener("submit", event => { event.preventDefault(); generate(); });
-document.querySelector("#edit-profile").addEventListener("click", () => document.querySelector("#planner").scrollIntoView({behavior:"smooth"}));
-document.querySelectorAll(".plan-tab").forEach(tab => tab.addEventListener("click", () => showTab(tab.id.replace("-tab", ""))));
-document.querySelectorAll("[data-days]").forEach(button => button.addEventListener("click", () => { dayCount = Number(button.dataset.days); document.querySelectorAll("[data-days]").forEach(item => item.classList.toggle("selected", item === button)); renderMeals(); }));
-document.querySelector("#save-plan").addEventListener("click", () => {
+if (form) {
+  const lastPlan = readStore("ff-current-plan", null);
+  if (lastPlan?.profile) {
+    Object.entries(lastPlan.profile).forEach(([name, value]) => {
+      const fieldName = name === "allergies" ? "allergy" : name === "screens" ? "screen" : name;
+      const control = form.elements.namedItem(fieldName);
+      if (!control) return;
+      if (Array.isArray(value)) {
+        value.forEach(item => { const checkbox = form.querySelector(`[name="${fieldName}"][value="${item}"]`); if (checkbox) checkbox.checked = true; });
+      } else if (control instanceof RadioNodeList) {
+        control.value = value;
+      } else if (control.type !== "checkbox") {
+        control.value = value;
+      }
+    });
+  }
+  form.addEventListener("submit", event => { event.preventDefault(); generate(); });
+}
+
+if (results) {
+  const lastPlan = readStore("ff-current-plan", null);
+  if (lastPlan?.profile && lastPlan?.plan) {
+    currentProfile = lastPlan.profile;
+    currentPlan = lastPlan.plan;
+    results.hidden = false;
+    renderMetrics(currentPlan.estimates);
+    renderMeals();
+    renderTraining();
+    showTab("meals");
+  } else {
+    results.hidden = true;
+    const emptyState = document.querySelector("#results-empty");
+    if (emptyState) emptyState.hidden = false;
+  }
+
+  document.querySelector("#edit-profile")?.addEventListener("click", () => window.location.assign("index.html"));
+  document.querySelectorAll(".plan-tab").forEach(tab => tab.addEventListener("click", () => showTab(tab.id.replace("-tab", ""))));
+  document.querySelectorAll("[data-days]").forEach(button => button.addEventListener("click", () => { dayCount = Number(button.dataset.days); document.querySelectorAll("[data-days]").forEach(item => item.classList.toggle("selected", item === button)); renderMeals(); }));
+}
+
+document.querySelector("#save-plan")?.addEventListener("click", () => {
   if (!currentPlan || !currentProfile) return;
   const saved = readStore("ff-saved", []);
   saved.unshift({title:`${profileLabel("diet", currentProfile.diet)} · ${profileLabel("setting", currentProfile.setting)}`, date:new Date().toLocaleDateString(), dietLabel:profileLabel("diet", currentProfile.diet), settingLabel:profileLabel("setting", currentProfile.setting), profile:currentProfile, plan:currentPlan});
   if (writeStore("ff-saved", saved.slice(0, 12))) { formMessage.textContent = "Plan saved on this device."; } else { formMessage.textContent = "Storage is unavailable in this browser. The plan was not saved."; }
 });
-document.querySelector("#clear-data").addEventListener("click", () => {
+document.querySelector("#clear-data")?.addEventListener("click", () => {
   ["ff-saved", "ff-feedback"].forEach(key => localStorage.removeItem(key));
   formMessage.textContent = "Saved plans and feedback cleared from this browser.";
-  renderSaved();
+  if (results) renderSaved();
 });
 
 const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector("#main-nav");
-menuToggle.addEventListener("click", () => { const open = menuToggle.getAttribute("aria-expanded") !== "true"; menuToggle.setAttribute("aria-expanded", String(open)); nav.classList.toggle("open", open); });
-nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => { nav.classList.remove("open"); menuToggle.setAttribute("aria-expanded", "false"); }));
+menuToggle?.addEventListener("click", () => { const open = menuToggle.getAttribute("aria-expanded") !== "true"; menuToggle.setAttribute("aria-expanded", String(open)); nav.classList.toggle("open", open); });
+nav?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => { nav.classList.remove("open"); menuToggle?.setAttribute("aria-expanded", "false"); }));
 
 if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("is-visible"); observer.unobserve(entry.target); } }), {threshold:.12});
