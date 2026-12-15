@@ -276,6 +276,14 @@ loader.load(
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
+    // The source avatar's upper and lower arms are unusually short for its body.
+    // Extend the rig segments modestly so a conventional straight-arm grip is reachable.
+    for (const prefix of ["Left", "Right"]) {
+      for (const segmentName of ["UpperArm", "LowerArm"]) {
+        const bone = rig.getObjectByName(prefix + segmentName);
+        if (bone) bone.scale.y *= 1.55;
+      }
+    }
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
       if (bone) {
