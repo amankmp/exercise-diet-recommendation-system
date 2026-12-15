@@ -251,6 +251,85 @@ if ("IntersectionObserver" in window) {
   document.querySelectorAll(".reveal").forEach(element => observer.observe(element));
 } else document.querySelectorAll(".reveal").forEach(element => element.classList.add("is-visible"));
 
+
+/* Scroll-controlled, lightweight 3D deadlift illustration */
+(() => {
+  const story=document.querySelector('#lift-story'), canvas=document.querySelector('#deadlift-scene');
+  if(!story||!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const phase=document.querySelector('#lift-phase');
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let width=0,height=0,scale=1,frame=0,progress=0;
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const mixPoint=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+  const low={head:[440,176],neck:[418,207],shoulder:[401,220],elbow:[425,316],wrist:[446,410],hip:[331,317],knee:[375,395],ankle:[400,468],bar:414};
+  const high={head:[362,96],neck:[363,129],shoulder:[360,147],elbow:[405,260],wrist:[433,376],hip:[361,282],knee:[380,394],ankle:[400,468],bar:382};
+  const capsule=(a,b,w,color,depth='#282828',highlight='#d2d2d2')=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle=depth;ctx.lineWidth=w+9;ctx.beginPath();ctx.moveTo(a[0]+8,a[1]-6);ctx.lineTo(b[0]+8,b[1]-6);ctx.stroke();
+    ctx.strokeStyle='#171717';ctx.lineWidth=w+3;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+    ctx.strokeStyle=highlight;ctx.lineWidth=Math.max(2,w*.12);ctx.beginPath();ctx.moveTo(a[0]+nx*w*.27,a[1]+ny*w*.27);ctx.lineTo(b[0]+nx*w*.27,b[1]+ny*w*.27);ctx.stroke();
+  };
+  const polygon=(points,fill)=>{ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
+  const joint=(p,r,color='#bd8a68')=>{ctx.beginPath();ctx.ellipse(p[0]+7,p[1]-5,r,r*.76,-.25,0,Math.PI*2);ctx.fillStyle='#30251f';ctx.fill();ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.76,-.25,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.stroke();};
+  const draw=(t)=>{
+    if(!width||!height)return;
+    const dpr=Math.min(window.devicePixelRatio||1,2),box=canvas.getBoundingClientRect();
+    if(Math.abs(box.width-width)>.5||Math.abs(box.height-height)>.5){width=box.width;height=box.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+    const s=Math.min(width/720,height/600);ctx.save();ctx.translate((width-720*s)/2,(height-600*s)/2);ctx.scale(s,s);
+    const v={};for(const key of ['head','neck','shoulder','elbow','wrist','hip','knee','ankle'])v[key]=mixPoint(low[key],high[key],t);v.bar=lerp(low.bar,high.bar,t);
+    const barY=v.bar;
+    // Floor line and perspective shadow
+    polygon([[220,486],[520,486],[566,511],[176,511]],'#a5a5a5');ctx.fillStyle='#8B0000';ctx.fillRect(205,506,335,4);
+    // Bar shaft and plates, with offset faces for depth
+    ctx.fillStyle='#222';ctx.fillRect(161,barY-7,396,14);ctx.fillStyle='#e2e2e2';ctx.fillRect(166,barY-3,384,4);
+    for(const x of [188,220,488,520]){ctx.fillStyle='#282828';ctx.beginPath();ctx.ellipse(x+8,barY,12,48,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=x===188||x===520?'#8B0000':'#555';ctx.beginPath();ctx.ellipse(x,barY,12,48,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#c0c0c0';ctx.beginPath();ctx.ellipse(x-2,barY,3,24,0,0,Math.PI*2);ctx.fill();}
+    // Far leg, near leg and shoes
+    const kneeFar=[v.knee[0]-17,v.knee[1]],ankleFar=[v.ankle[0]-18,v.ankle[1]];
+    capsule([v.hip[0]-6,v.hip[1]+18],kneeFar,40,'#343434','#1c1c1c','#777');
+    capsule(kneeFar,ankleFar,29,'#76553f','#382c24','#bd8a68');
+    capsule(v.hip,v.knee,45,'#242424','#161616','#565656');
+    capsule(v.knee,v.ankle,32,'#bd8a68','#483326','#e0ad88');
+    joint(v.knee,18);joint(v.ankle,13);
+    // Foot boxes with sole and toe toward the bar
+    for(const [x,y] of [[ankleFar[0],ankleFar[1]],[v.ankle[0],v.ankle[1]]]){polygon([[x-12,y-8],[x+13,y-8],[x+43,y+2],[x+40,y+14],[x-18,y+13]],'#202020');polygon([[x-18,y+10],[x+40,y+8],[x+43,y+15],[x-17,y+20]],'#8B0000');}
+    // Torso as a faceted, perspective-shaped training top
+    const sh=v.shoulder,hip=v.hip;
+    polygon([[sh[0]-25,sh[1]+4],[sh[0]+14,sh[1]-8],[hip[0]+20,hip[1]+4],[hip[0]-21,hip[1]+14]],'#570000');
+    polygon([[sh[0]-25,sh[1]+4],[sh[0]+2,sh[1]+3],[hip[0]+3,hip[1]+5],[hip[0]-21,hip[1]+14]],'#8B0000');
+    polygon([[sh[0]+2,sh[1]+3],[sh[0]+14,sh[1]-8],[hip[0]+20,hip[1]+4],[hip[0]+3,hip[1]+5]],'#520000');
+    ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sh[0]-25,sh[1]+4);ctx.lineTo(sh[0]+14,sh[1]-8);ctx.lineTo(hip[0]+20,hip[1]+4);ctx.lineTo(hip[0]-21,hip[1]+14);ctx.closePath();ctx.stroke();
+    // Arms reach to the bar through the whole lift
+    const shoulderArm=[sh[0]+9,sh[1]+8],elbow=v.elbow,wrist=v.wrist;
+    capsule(shoulderArm,[elbow[0]+8,elbow[1]-6],28,'#bd8a68','#493326','#e1ad87');
+    capsule([elbow[0]+8,elbow[1]-6],wrist,25,'#bd8a68','#493326','#e1ad87');
+    joint(elbow,14);joint(wrist,11);
+    // Head, neck, ear and simple face plane
+    capsule([v.neck[0],v.neck[1]-2],[v.neck[0]-4,v.neck[1]+25],22,'#bd8a68','#493326','#e1ad87');
+    ctx.beginPath();ctx.ellipse(v.head[0]+8,v.head[1]-5,25,32,.12,0,Math.PI*2);ctx.fillStyle='#4b372b';ctx.fill();
+    ctx.beginPath();ctx.ellipse(v.head[0],v.head[1],25,32,.12,0,Math.PI*2);ctx.fillStyle='#bd8a68';ctx.fill();ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#d8a17b';ctx.beginPath();ctx.ellipse(v.head[0]-11,v.head[1]+3,6,9,0,0,Math.PI*2);ctx.fill();
+    // Hands wrap over the shaft
+    for(const x of [wrist[0]-5,wrist[0]+10]){ctx.fillStyle='#bd8a68';ctx.beginPath();ctx.ellipse(x,barY-1,8,12,-.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#171717';ctx.lineWidth=2;ctx.stroke();}
+    // Subtle floor contact shadow under the lifted body
+    ctx.globalAlpha=.15;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(385,500,150,15,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    ctx.restore();
+  };
+  const update=()=>{
+    frame=0;
+    const rect=story.getBoundingClientRect(),travel=Math.max(1,story.offsetHeight-window.innerHeight);
+    progress=reduced.matches?1:Math.max(0,Math.min(1,-rect.top/travel));
+    const eased=progress*progress*(3-2*progress);draw(eased);
+    if(phase){const text=progress<.34?'SET YOUR POSITION':progress<.72?'DRIVE THROUGH THE FLOOR':'FINISH TALL';if(phase.textContent!==text)phase.textContent=text;}
+  };
+  const request=()=>{if(!frame)frame=requestAnimationFrame(update);};
+  const resize=()=>{width=0;height=0;request();};
+  window.addEventListener('scroll',request,{passive:true});window.addEventListener('resize',resize);reduced.addEventListener?.('change',request);
+  request();
+})();
 const foodSearchForm = document.querySelector("#food-search-form");
 if (foodSearchForm) {
   const searchInput = document.querySelector("#food-query");
