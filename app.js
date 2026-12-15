@@ -254,35 +254,40 @@ if ("IntersectionObserver" in window) {
 
 /* Perspective 3D deadlift scene; scroll progress drives the complete lift */
 (() => {
-  const story=document.querySelector('#lift-story'), canvas=document.querySelector('#deadlift-scene');
-  if(!story||!canvas) return;
-  const ctx=canvas.getContext('2d'), phase=document.querySelector('#lift-phase');
-  let width=0,height=0,frame=0;
-  const V=(x,y,z)=>({x,y,z}), add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z), sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z), mul=(a,s)=>V(a.x*s,a.y*s,a.z*s);
-  const cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), norm=a=>{const d=Math.hypot(a.x,a.y,a.z)||1;return mul(a,1/d)};
-  const lerp=(a,b,t)=>add(mul(a,1-t),mul(b,t));
-  const camera=(p,w,h)=>{const d=8-p.z,f=Math.min(w,h)*1.16;return{x:w/2+p.x*f/d,y:h*.84-(p.y*.94-p.z*.20)*f/d,z:d}};
-  const meshes=[];
-  const polygon=(pts,color)=>meshes.push({pts,color,z:pts.reduce((n,p)=>n+p.z,0)/pts.length});
-  const box=(c,size,color)=>{const[x,y,z]=size.map(v=>v/2),v=[V(c.x-x,c.y-y,c.z-z),V(c.x+x,c.y-y,c.z-z),V(c.x+x,c.y+y,c.z-z),V(c.x-x,c.y+y,c.z-z),V(c.x-x,c.y-y,c.z+z),V(c.x+x,c.y-y,c.z+z),V(c.x+x,c.y+y,c.z+z),V(c.x-x,c.y+y,c.z+z)],faces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]];faces.forEach((f,i)=>polygon(f.map(j=>v[j]),[color,'#b4b4b4','#303030','#666','#161616','#444'][i]))};
-  const cylinder=(a,b,r,color,n=10)=>{const axis=norm(sub(b,a)),ref=Math.abs(axis.y)<.9?V(0,1,0):V(1,0,0),u=norm(cross(axis,ref)),v=norm(cross(axis,u)),ring=p=>Array.from({length:n},(_,i)=>V(p.x+u.x*Math.cos(i*2*Math.PI/n)*r+v.x*Math.sin(i*2*Math.PI/n)*r,p.y+u.y*Math.cos(i*2*Math.PI/n)*r+v.y*Math.sin(i*2*Math.PI/n)*r,p.z+u.z*Math.cos(i*2*Math.PI/n)*r+v.z*Math.sin(i*2*Math.PI/n)*r)),A=ring(a),B=ring(b),shade=[color,'#4c4c4c','#777','#aaa','#333','#d0d0d0','#535353','#202020','#999','#383838'];for(let i=0;i<n;i++)polygon([A[i],A[(i+1)%n],B[(i+1)%n],B[i]],shade[i%shade.length]);polygon(A,color);polygon(B,'#555')};
-  const sphere=(c,r,color)=>{const rings=6,n=10,p=[];for(let j=0;j<=rings;j++){const lat=-Math.PI/2+j*Math.PI/rings;p[j]=[];for(let i=0;i<n;i++){const lon=i*2*Math.PI/n;p[j].push(V(c.x+r[0]*Math.cos(lat)*Math.cos(lon),c.y+r[1]*Math.sin(lat),c.z+r[2]*Math.cos(lat)*Math.sin(lon)))}}const shades=[color,'#9a674a','#d39b75','#8b5c40','#b77b58','#69452f','#dca581','#82563c'];for(let j=0;j<rings;j++)for(let i=0;i<n;i++)polygon([p[j][i],p[j][(i+1)%n],p[j+1][(i+1)%n],p[j+1][i]],shades[(i+j*3)%shades.length])};
+  const story=document.querySelector('#lift-story'),svg=document.querySelector('#deadlift-scene');if(!story||!svg)return;
+  const phase=document.querySelector('#lift-phase'),V=(x,y,z)=>({x,y,z}),mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+  const camera=p=>{const d=8-p.z,f=55;return{x:360+p.x*f/d,y:545-(p.y*.95-p.z*.2)*f/d}};
+  const point=p=>{const q=camera(p);return`${q.x.toFixed(1)},${q.y.toFixed(1)}`};
+  const polygon=(pts,fill,stroke='#171717',sw=2)=>`<polygon points="${pts.map(point).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const ell=(p,rx,ry,fill,stroke='#171717',sw=2,shift=0)=>{const q=camera(p);return`<ellipse cx="${(q.x+shift).toFixed(1)}" cy="${q.y.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`};
+  const limb=(a,b,w,color,shade)=>{const A=camera(a),B=camera(b),dx=B.x-A.x,dy=B.y-A.y,n=Math.hypot(dx,dy)||1,nx=-dy/n*w/2,ny=dx/n*w/2,front=[[A.x+nx,A.y+ny],[A.x-nx,A.y-ny],[B.x-nx,B.y-ny],[B.x+nx,B.y+ny]],side=front.map(([x,y])=>[x+8,y-5]);return`<polygon points="${side.map(p=>p.join(',')).join(' ')}" fill="${shade}" stroke="#171717" stroke-width="3" stroke-linejoin="round"/><polygon points="${front.map(p=>p.join(',')).join(' ')}" fill="${color}" stroke="#171717" stroke-width="3" stroke-linejoin="round"/><polyline points="${(A.x+nx*.45).toFixed(1)},${(A.y+ny*.45).toFixed(1)} ${(B.x+nx*.45).toFixed(1)},${(B.y+ny*.45).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.36)" stroke-width="2"/>`};
   const smooth=t=>t*t*(3-2*t);
-  const render=t=>{const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();if(Math.abs(r.width-width)>.5||Math.abs(r.height-height)>.5){width=r.width;height=r.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}if(!width||!height)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);const q=smooth(t),x=-.18,z=0,p=(a,b)=>lerp(a,b,q),ankleL=V(x-.32,.42,z+.2),ankleR=V(x+.32,.42,z-.2),kneeL=V(x-.32,p(1.45,1.62),z+.2),kneeR=V(x+.32,p(1.35,1.62),z-.2),hip=V(x,p(2.14,2.85),z),shoulder=V(p(.75,-.04),p(3.45,4.38),z),head=V(shoulder.x-.10,p(4.12,5.28),z),barY=p(.60,2.62),barA=V(-2.35,barY,0),barB=V(2.35,barY,0);meshes.length=0;
-    box(V(0,.05,-.18),[5.5,.1,2.2],'#929292');box(V(ankleL.x-.12,.22,ankleL.z+.2),[.68,.3,.42],'#171717');box(V(ankleR.x-.12,.22,ankleR.z+.2),[.68,.3,.42],'#171717');box(V(ankleL.x-.12,.075,ankleL.z+.2),[.7,.08,.44],'#8B0000');box(V(ankleR.x-.12,.075,ankleR.z+.2),[.7,.08,.44],'#8B0000');
-    cylinder(ankleR,kneeR,.19,'#704832');cylinder(kneeR,hip,.25,'#494949');cylinder(ankleL,kneeL,.2,'#bd8a68');cylinder(kneeL,hip,.27,'#222');sphere(kneeL,[.23,.22,.25],'#494949');
-    cylinder(hip,shoulder,.43,'#8B0000',12);box(V((hip.x+shoulder.x)/2,(hip.y+shoulder.y)/2,.12),[.22,Math.hypot(shoulder.y-hip.y,shoulder.x-hip.x)*.76,.68],'#8B0000');
-    const elbowL=lerp(V(.12,2.78,.3),V(-.42,3.03,.3),q),elbowR=V(elbowL.x+.42,elbowL.y,-.3),wristL=V(-.62,barY+.12,.3),wristR=V(-.2,barY+.12,-.3);cylinder(V(shoulder.x-.28,shoulder.y-.18,.3),elbowL,.14,'#e0ad88');cylinder(elbowL,wristL,.12,'#bd8a68');cylinder(V(shoulder.x-.2,shoulder.y-.2,-.3),elbowR,.13,'#704832');cylinder(elbowR,wristR,.11,'#704832');cylinder(V(shoulder.x,shoulder.y-.18,0),V(head.x,head.y-.27,0),.18,'#704832');sphere(head,[.28,.37,.26],'#bd8a68');
-    box(V(barA.x-.38,barY,0),[.16,.78,.68],'#202020');box(V(barB.x+.38,barY,0),[.16,.78,.68],'#202020');cylinder(V(barA.x-.3,barY,0),V(barA.x-.3,barY,.36),.22,'#8B0000',12);cylinder(V(barB.x+.3,barY,0),V(barB.x+.3,barY,.36),.22,'#8B0000',12);cylinder(barA,barB,.055,'#bcbcbc',12);sphere(V(wristL.x,barY+.02,.2),[.13,.11,.13],'#e0ad88');sphere(V(wristR.x,barY+.02,-.2),[.13,.11,.13],'#bd8a68');meshes.sort((a,b)=>a.z-b.z);for(const m of meshes){const pts=m.pts.map(v=>camera(v,width,height));ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.fillStyle=m.color;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.42)';ctx.lineWidth=Math.max(.6,Math.min(1.3,width/650));ctx.stroke()}const screen=v=>camera(v,width,height), stroke=(a,b,weight,color,edge='#171717')=>{const A=screen(a),B=screen(b);ctx.lineCap='round';ctx.lineWidth=weight+5;ctx.strokeStyle=edge;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.lineWidth=weight;ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()};
-    // Lit front faces keep the athlete readable while preserving the 3D mesh depth.
-    stroke(ankleR,kneeR,12,'#a8795c');stroke(kneeR,hip,20,'#343434');stroke(ankleL,kneeL,14,'#d1a080');stroke(kneeL,hip,24,'#272727');
-    stroke(hip,shoulder,36,'#8B0000','#171717');stroke(V(shoulder.x-.25,shoulder.y-.12,.3),elbowL,9,'#d1a080');stroke(elbowL,wristL,8,'#bd8a68');stroke(V(shoulder.x-.2,shoulder.y-.15,-.3),elbowR,8,'#aa795a');stroke(elbowR,wristR,7,'#8c6148');
-    const H=screen(head);ctx.beginPath();ctx.ellipse(H.x,H.y,Math.max(9,head.y*0+width*.028),Math.max(12,width*.036),0,0,Math.PI*2);ctx.fillStyle='#bd8a68';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#171717';ctx.stroke();
+  const render=progress=>{
+    const t=smooth(progress),p=(a,b)=>a+(b-a)*t,x=-.18;
+    const ankleA=V(x-.32,.42,.2),ankleB=V(x+.32,.42,-.2),kneeA=V(x-.32,p(1.45,1.62),.2),kneeB=V(x+.32,p(1.35,1.62),-.2),hip=V(x,p(2.14,2.85),0),shoulder=V(p(.75,-.04),p(3.45,4.38),0),head=V(shoulder.x-.1,p(4.12,5.28),0),barY=p(.6,2.62),barA=V(-2.35,barY,0),barB=V(2.35,barY,0),elbowA=V(p(.12,-.42),p(2.78,3.03),.3),elbowB=V(elbowA.x+.42,elbowA.y,-.3),wristA=V(-.62,barY+.12,.3),wristB=V(-.2,barY+.12,-.3);
+    let s='<g aria-hidden="true">';
+    s+=polygon([V(-3,.04,-1),V(3,.04,-1),V(3,.04,1),V(-3,.04,1)],'#929292','#6a6a6a',2);
+    // Bar and plates stay behind the lifter, with visible thickness on both ends.
+    const A=camera(barA),B=camera(barB);s+=`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#262626" stroke-width="9"/>`;
+    for(const x0 of [-2.35,-1.95,1.95,2.35]){const c=camera(V(x0,barY,.1));s+=`<path d="M${c.x-8},${c.y-35} L${c.x+2},${c.y-39} L${c.x+10},${c.y-34} L${c.x+10},${c.y+34} L${c.x+2},${c.y+39} L${c.x-8},${c.y+35} Z" fill="${Math.abs(x0)>2?'#8B0000':'#4a4a4a'}" stroke="#171717" stroke-width="3"/><ellipse cx="${c.x-8}" cy="${c.y}" rx="8" ry="35" fill="${Math.abs(x0)>2?'#8B0000':'#555'}" stroke="#171717" stroke-width="3"/>`}
+    // Far leg and far arm establish depth before the front-facing body planes.
+    s+=limb(ankleB,kneeB,22,'#bd8a68','#704832');s+=limb(kneeB,hip,30,'#393939','#202020');
+    const hipL=V(hip.x-.25,hip.y+.05,.28),hipR=V(hip.x+.25,hip.y+.05,-.28),shL=V(shoulder.x-.25,shoulder.y,.28),shR=V(shoulder.x+.25,shoulder.y,-.28);
+    s+=polygon([shR,shL,hipL,hipR],'#520000');s+=polygon([shL,V(shL.x+.28,shL.y+.05,.28),V(hipL.x+.28,hipL.y,.28),hipL],'#8B0000');s+=polygon([shL,shR,hipR,hipL],'#8B0000');
+    s+=limb(ankleA,kneeA,25,'#d0a080','#80533b');s+=limb(kneeA,hip,38,'#272727','#151515');
+    s+=limb(V(shoulder.x-.20,shoulder.y-.18,-.3),elbowB,15,'#a97a5c','#65462f');s+=limb(elbowB,wristB,13,'#9c7055','#5f422e');
+    s+=limb(V(shoulder.x-.25,shoulder.y-.15,.3),elbowA,16,'#d0a080','#80533b');s+=limb(elbowA,wristA,14,'#bd8a68','#704832');
+    s+=limb(V(head.x,head.y-.33,0),V(shoulder.x,shoulder.y-.18,0),17,'#bd8a68','#704832');
+    const h=camera(head);s+=`<ellipse cx="${h.x+7}" cy="${h.y-3}" rx="22" ry="29" fill="#654531" stroke="#171717" stroke-width="3"/><ellipse cx="${h.x}" cy="${h.y}" rx="22" ry="29" fill="#bd8a68" stroke="#171717" stroke-width="3"/><ellipse cx="${h.x-10}" cy="${h.y+2}" rx="5" ry="8" fill="#dda17a"/>`;
+    // Grip hands wrap over the raised or lowered shaft.
+    s+=ell(wristA,8,10,'#e0ad88');s+=ell(wristB,8,10,'#bd8a68');
+    // Shoe soles stay planted while the hips, torso, arms and bar move.
+    for(const foot of [ankleA,ankleB]){const q=camera(foot);s+=`<path d="M${q.x-15},${q.y-7} l24,-1 27,9 -2,12 -50,-1 Z" fill="#171717" stroke="#111" stroke-width="3"/><path d="M${q.x-16},${q.y+11} l52,0 1,7 -51,1 Z" fill="#8B0000"/>`}
+    s+='</g>';svg.innerHTML=s;
   };
-  const update=()=>{frame=0;const rect=story.getBoundingClientRect(),travel=Math.max(1,story.offsetHeight-innerHeight),progress=Math.max(0,Math.min(1,-rect.top/travel));render(progress);if(phase){const label=progress<.28?'SET YOUR POSITION':progress<.72?'DRIVE UP':progress<1?'PASS THE KNEES':'STAND TALL';if(phase.textContent!==label)phase.textContent=label}};
-  const request=()=>{if(!frame)frame=requestAnimationFrame(update)},resize=()=>{width=0;height=0;request()};addEventListener('scroll',request,{passive:true});addEventListener('resize',resize);request();
-})();
-const foodSearchForm = document.querySelector("#food-search-form");
+  let frame=0;const update=()=>{frame=0;const rect=story.getBoundingClientRect(),travel=Math.max(1,story.offsetHeight-innerHeight),progress=Math.max(0,Math.min(1,-rect.top/travel));render(progress);if(phase){const label=progress<.28?'SET YOUR POSITION':progress<.72?'DRIVE UP':progress<1?'PASS THE KNEES':'STAND TALL';if(phase.textContent!==label)phase.textContent=label}};
+  const request=()=>{if(!frame)frame=requestAnimationFrame(update)},resize=()=>request();addEventListener('scroll',request,{passive:true});addEventListener('resize',resize);request();
+})();const foodSearchForm = document.querySelector("#food-search-form");
 if (foodSearchForm) {
   const searchInput = document.querySelector("#food-query");
   const searchStatus = document.querySelector("#food-search-status");
