@@ -157,7 +157,6 @@ h1{font-size:clamp(40px,5vw,64px)}h2{font-size:clamp(34px,4vw,52px)}h3{font-size
 @media(max-width:900px){.lift-stage{grid-template-columns:.9fr 1.1fr;padding-inline:28px}.lift-copy h1{font-size:clamp(40px,6.1vw,58px)}.lift-lede{font-size:17px}.lift-visual{height:65vh;min-height:400px}}
 @media(max-width:650px){.lift-story{height:190vh}.lift-stage{height:calc(100svh - 66px);min-height:620px;max-height:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:32px 22px 68px}.lift-copy{padding:0;max-width:none}.lift-copy .eyebrow{font-size:11px;margin-bottom:15px}.lift-copy h1{font-size:clamp(39px,10vw,54px);margin-bottom:12px}.lift-lede{font-size:16px;line-height:1.45;margin-bottom:13px;max-width:440px}.lift-phase{font-size:12px;margin-bottom:12px;min-height:20px}.lift-stage .button{min-height:44px;font-size:14px}.lift-visual{height:min(44vh,390px);min-height:260px;margin-top:0;flex:1}.lift-ground{bottom:0;height:13%}.lift-index{right:4%;top:4%;font-size:11px}.lift-caption{left:22px;right:22px;bottom:18px;font-size:10px;padding-top:8px}}
 @media(max-width:380px){.lift-copy h1{font-size:37px}.lift-lede{font-size:15px}.lift-visual{min-height:240px}}
-@media(prefers-reduced-motion:reduce){.lift-story{height:auto;min-height:calc(100svh - 66px)}.lift-stage{position:relative;top:auto}#deadlift-scene{transform:none}}
 .lift-stage{top:78px;height:calc(100svh - 78px)}
 .lift-stage .button{color:#fff!important}
 @media(max-width:800px){.lift-stage{top:66px;height:calc(100svh - 66px)}}
