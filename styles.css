@@ -165,3 +165,5 @@ h1{font-size:clamp(40px,5vw,64px)}h2{font-size:clamp(34px,4vw,52px)}h3{font-size
 .lift-stage .button{background:#8B0000!important;color:#fff!important}
 @media(max-width:900px){.lift-stage{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px}}
 @media(max-width:650px){.lift-stage{display:flex;gap:0}.lift-copy h1{font-size:clamp(28px,8.8vw,40px)}}
+
+#deadlift-scene{z-index:3!important}
