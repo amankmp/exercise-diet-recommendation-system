@@ -10,8 +10,8 @@ if (!canvas || !story) throw new Error("Deadlift scene canvas is missing.");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#C0C0C0");
 const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 70);
-  camera.position.set(3.6, 2.45, 5.7);
-camera.lookAt(0, 1.45, 0);
+camera.position.set(2.4, 1.45, 4.0);
+camera.lookAt(0, 0.92, 0);
 
 const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: "high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7));
@@ -108,9 +108,9 @@ function resize() {
   if (!rect.width || !rect.height) return;
   renderer.setSize(rect.width, rect.height, false);
   camera.aspect = rect.width / rect.height;
-  camera.position.set(rect.width < 620 ? 3.1 : 3.6, rect.width < 620 ? 2.2 : 2.45, rect.width < 620 ? 6.3 : 5.7);
+  camera.position.set(rect.width < 620 ? 2.0 : 2.4, rect.width < 620 ? 1.3 : 1.45, rect.width < 620 ? 3.6 : 4.0);
   camera.fov = rect.width < 620 ? 37 : 33;
-  camera.lookAt(0, 1.48, 0);
+  camera.lookAt(0, 0.92, 0);
   camera.updateProjectionMatrix();
 }
 
@@ -173,13 +173,13 @@ function pose(progress) {
   const lowering = segment(progress, 0.75, 1);
   const hinge = setup * (1 - lift) + lowering;
   const barLift = lift * (1 - lowering);
-  const bend = hinge * 0.96;
-  setJoint("Hips", bend * 0.74);
-  setJoint("Spine", bend * 0.08);
-  setJoint("Chest", bend * 0.08);
-  setJoint("UpperChest", -bend * 0.02);
-  setJoint("Neck", -bend * 0.72);
-  setJoint("Head", -bend * 0.18);
+  const bend = hinge * 1.16;
+  setJoint("Hips", bend * 0.83);
+  setJoint("Spine", bend * 0.07);
+  setJoint("Chest", bend * 0.09);
+  setJoint("UpperChest", -bend * 0.015);
+  setJoint("Neck", -bend * 0.78);
+  setJoint("Head", -bend * 0.12);
   setJoint("LeftUpperArm", 0);
   setJoint("RightUpperArm", 0);
   setJoint("LeftLowerArm", 0);
@@ -192,8 +192,8 @@ function pose(progress) {
   const hips = rig.getObjectByName("Hips");
   const hipsRest = basePosition.get("Hips");
   if (hips && hipsRest) {
-    hips.position.y = hipsRest.y - hinge * (0.28 / modelScale);
-    hips.position.z = hipsRest.z - hinge * (0.19 / modelScale);
+    hips.position.y = hipsRest.y - hinge * (0.12 / modelScale);
+    hips.position.z = hipsRest.z - hinge * (0.13 / modelScale);
   }
   if (setup > 0.12 || lift > 0.01 || lowering > 0.01) {
     rig.updateMatrixWorld(true);
@@ -268,7 +268,9 @@ loader.load(
     });
     const box = new THREE.Box3().setFromObject(rig);
     const size = box.getSize(new THREE.Vector3());
-    modelScale = 3.0 / size.y;
+    // The source GLB is authored at an oversized three metre height. Normalize it
+    // to a human scale so the shoulders, arms and hands can reach the bar naturally.
+    modelScale = 1.85 / size.y;
     rig.scale.setScalar(modelScale);
     box.setFromObject(rig);
     rig.position.x -= (box.min.x + box.max.x) / 2;
@@ -325,7 +327,6 @@ loader.load(
   }
 );
 
-addEventListener("scroll", onScroll, {passive: true});
 renderer.setAnimationLoop(null);
 resize();
 onScroll();
