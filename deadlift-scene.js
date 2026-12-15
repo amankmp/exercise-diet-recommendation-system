@@ -173,7 +173,7 @@ function pose(progress) {
   const lowering = segment(progress, 0.75, 1);
   const hinge = setup * (1 - lift) + lowering;
   const barLift = lift * (1 - lowering);
-  const bend = hinge * 1.16;
+  const bend = hinge * 1.44;
   setJoint("Hips", bend * 0.83);
   setJoint("Spine", bend * 0.07);
   setJoint("Chest", bend * 0.09);
@@ -192,7 +192,7 @@ function pose(progress) {
   const hips = rig.getObjectByName("Hips");
   const hipsRest = basePosition.get("Hips");
   if (hips && hipsRest) {
-    hips.position.y = hipsRest.y - hinge * (0.12 / modelScale);
+    hips.position.y = hipsRest.y - hinge * (0.20 / modelScale);
     hips.position.z = hipsRest.z - hinge * (0.13 / modelScale);
   }
   if (setup > 0.12 || lift > 0.01 || lowering > 0.01) {
