@@ -322,7 +322,7 @@ if ("IntersectionObserver" in window) {
   const update=()=>{
     frame=0;
     const rect=story.getBoundingClientRect(),travel=Math.max(1,story.offsetHeight-window.innerHeight);
-    progress=reduced.matches?1:Math.max(0,Math.min(1,-rect.top/travel));
+    progress=reduced.matches?0:Math.max(0,Math.min(1,-rect.top/travel));
     const eased=progress*progress*(3-2*progress);draw(eased);
     if(phase){const text=progress<.34?'SET YOUR POSITION':progress<.72?'DRIVE THROUGH THE FLOOR':'FINISH TALL';if(phase.textContent!==text)phase.textContent=text;}
   };
