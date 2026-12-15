@@ -256,7 +256,7 @@ if ("IntersectionObserver" in window) {
 (() => {
   const story=document.querySelector('#lift-story'),svg=document.querySelector('#deadlift-scene');if(!story||!svg)return;
   const phase=document.querySelector('#lift-phase'),V=(x,y,z)=>({x,y,z}),mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
-  const camera=p=>{const d=8-p.z,f=55;return{x:360+p.x*f/d,y:545-(p.y*.95-p.z*.2)*f/d}};
+  const camera=p=>{const d=8-p.z,f=640;return{x:360+p.x*f/d,y:545-(p.y*.95-p.z*.2)*f/d}};
   const point=p=>{const q=camera(p);return`${q.x.toFixed(1)},${q.y.toFixed(1)}`};
   const polygon=(pts,fill,stroke='#171717',sw=2)=>`<polygon points="${pts.map(point).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
   const ell=(p,rx,ry,fill,stroke='#171717',sw=2,shift=0)=>{const q=camera(p);return`<ellipse cx="${(q.x+shift).toFixed(1)}" cy="${q.y.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`};
