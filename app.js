@@ -275,9 +275,10 @@ if ("IntersectionObserver" in window) {
   const polygon=(points,fill)=>{ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
   const joint=(p,r,color='#bd8a68')=>{ctx.beginPath();ctx.ellipse(p[0]+7,p[1]-5,r,r*.76,-.25,0,Math.PI*2);ctx.fillStyle='#30251f';ctx.fill();ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.76,-.25,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.stroke();};
   const draw=(t)=>{
-    if(!width||!height)return;
+
     const dpr=Math.min(window.devicePixelRatio||1,2),box=canvas.getBoundingClientRect();
     if(Math.abs(box.width-width)>.5||Math.abs(box.height-height)>.5){width=box.width;height=box.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+    if(!width||!height)return;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
     const s=Math.min(width/720,height/600);ctx.save();ctx.translate((width-720*s)/2,(height-600*s)/2);ctx.scale(s,s);
     const v={};for(const key of ['head','neck','shoulder','elbow','wrist','hip','knee','ankle'])v[key]=mixPoint(low[key],high[key],t);v.bar=lerp(low.bar,high.bar,t);
