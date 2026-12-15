@@ -89,6 +89,9 @@ const liftRoot = new THREE.Group();
 scene.add(liftRoot);
 let rig = null;
 let basePose = new Map();
+let basePosition = new Map();
+let modelScale = 1;
+const footAnchors = new Map();
 const smooth = value => value * value * (3 - 2 * value);
 const clamp = value => Math.max(0, Math.min(1, value));
 const segment = (p, from, to) => smooth(clamp((p - from) / (to - from)));
@@ -119,42 +122,118 @@ function setJoint(name, angle, yAngle = 0) {
   bone.quaternion.copy(rest).multiply(turn);
 }
 
+function aimBoneAt(bone, child, destination) {
+  if (!bone || !child) return;
+  rig.updateMatrixWorld(true);
+  const start = bone.getWorldPosition(new THREE.Vector3());
+  const end = child.getWorldPosition(new THREE.Vector3());
+  const currentDirection = end.sub(start).normalize();
+  const targetDirection = destination.clone().sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
+  if (!currentDirection.lengthSq() || !targetDirection.lengthSq()) return;
+  const currentWorld = bone.getWorldQuaternion(new THREE.Quaternion());
+  const parentWorld = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+  const correction = new THREE.Quaternion().setFromUnitVectors(currentDirection, targetDirection);
+  bone.quaternion.copy(parentWorld.invert().multiply(correction.multiply(currentWorld)));
+}
+
+function placeHandOnBar(side, target) {
+  const prefix = side > 0 ? "Left" : "Right";
+  const upper = rig.getObjectByName(prefix + "UpperArm");
+  const lowerArm = rig.getObjectByName(prefix + "LowerArm");
+  const hand = rig.getObjectByName(prefix + "Hand");
+  if (!upper || !lowerArm || !hand) return;
+  rig.updateMatrixWorld(true);
+  const shoulder = upper.getWorldPosition(new THREE.Vector3());
+  const elbow = lowerArm.getWorldPosition(new THREE.Vector3());
+  const wrist = hand.getWorldPosition(new THREE.Vector3());
+  const upperLength = shoulder.distanceTo(elbow);
+  const lowerLength = elbow.distanceTo(wrist);
+  if (upperLength < 0.01 || lowerLength < 0.01) return;
+  const line = target.clone().sub(shoulder);
+  const maxReach = upperLength + lowerLength - 0.015;
+  const minReach = Math.abs(upperLength - lowerLength) + 0.015;
+  const distance = line.length();
+  const reach = Math.max(minReach, Math.min(maxReach, distance));
+  const direction = line.normalize();
+  const elbowCos = THREE.MathUtils.clamp((upperLength * upperLength + reach * reach - lowerLength * lowerLength) / (2 * upperLength * reach), -1, 1);
+  const elbowSide = new THREE.Vector3(side, 0, 0).projectOnPlane(direction);
+  if (elbowSide.lengthSq() < 0.001) elbowSide.set(0, 0, 1).projectOnPlane(direction);
+  elbowSide.normalize();
+  const elbowTarget = shoulder.clone()
+    .addScaledVector(direction, upperLength * elbowCos)
+    .addScaledVector(elbowSide, upperLength * Math.sqrt(Math.max(0, 1 - elbowCos * elbowCos)));
+  aimBoneAt(upper, lowerArm, elbowTarget);
+  aimBoneAt(lowerArm, hand, target);
+}
+
 function pose(progress) {
   if (!rig) return;
-  const setup = segment(progress, 0.035, 0.25);
-  const lift = segment(progress, 0.25, 0.58);
-  const hold = segment(progress, 0.58, 0.69);
-  const lower = segment(progress, 0.69, 0.94);
-  const lowering = lower;
-  const bend = setup * 0.92 + lift * -0.92 + lowering * 0.92;
-  const knee = setup * 0.48 + lift * -0.48 + lowering * 0.48;
-  const shoulder = setup * -0.4 + lift * 0.4 + lowering * -0.4;
-  const elbow = setup * -0.16 + lift * 0.16 + lowering * -0.16;
-  const spine = bend * 0.36;
-  const chest = bend * 0.4;
-  setJoint("Hips", bend * 0.18);
-  setJoint("Spine", spine);
-  setJoint("Chest", chest);
-  setJoint("UpperChest", bend * 0.22);
-  setJoint("Neck", -bend * 0.62);
+  const setup = segment(progress, 0, 0.2);
+  const lift = segment(progress, 0.45, 0.65);
+  const lowering = segment(progress, 0.75, 1);
+  const hinge = setup * (1 - lift) + lowering;
+  const barLift = lift * (1 - lowering);
+  const bend = hinge * 0.96;
+  setJoint("Hips", bend * 0.74);
+  setJoint("Spine", bend * 0.08);
+  setJoint("Chest", bend * 0.08);
+  setJoint("UpperChest", -bend * 0.02);
+  setJoint("Neck", -bend * 0.72);
   setJoint("Head", -bend * 0.18);
-  setJoint("LeftUpperArm", shoulder, 0.05);
-  setJoint("RightUpperArm", shoulder, -0.05);
-  setJoint("LeftLowerArm", elbow);
-  setJoint("RightLowerArm", elbow);
-  setJoint("LeftHand", -shoulder * 0.45);
-  setJoint("RightHand", -shoulder * 0.45);
-  setJoint("LeftUpperLeg", -knee * 0.38);
-  setJoint("RightUpperLeg", -knee * 0.38);
-  setJoint("LeftLowerLeg", knee);
-  setJoint("RightLowerLeg", knee);
-  setJoint("LeftFoot", -knee * 0.2);
-  setJoint("RightFoot", -knee * 0.2);
-  const load = segment(progress, 0.25, 0.58) * (1 - segment(progress, 0.69, 0.94));
-  const barHeight = progress < 0.25 ? 0.18 : lerp(0.18, 0.98, load);
+  setJoint("LeftUpperArm", 0);
+  setJoint("RightUpperArm", 0);
+  setJoint("LeftLowerArm", 0);
+  setJoint("RightLowerArm", 0);
+  setJoint("LeftHand", 0);
+  setJoint("RightHand", 0);
+  const barHeight = lerp(0.18, 1.02, barLift);
   barGroup.position.y = barHeight;
-  // Subtle load timing keeps the bar in the hands through the full pull and descent.
-  barGroup.position.z = lerp(0.24, 0.08, load);
+  barGroup.position.z = 0.11;
+  const hips = rig.getObjectByName("Hips");
+  const hipsRest = basePosition.get("Hips");
+  if (hips && hipsRest) {
+    hips.position.y = hipsRest.y - hinge * (0.28 / modelScale);
+    hips.position.z = hipsRest.z - hinge * (0.19 / modelScale);
+  }
+  if (setup > 0.12 || lift > 0.01 || lowering > 0.01) {
+    rig.updateMatrixWorld(true);
+    for (const side of [-1, 1]) {
+      const prefix = side > 0 ? "Left" : "Right";
+      const upperLeg = rig.getObjectByName(prefix + "UpperLeg");
+      const lowerLeg = rig.getObjectByName(prefix + "LowerLeg");
+      const foot = rig.getObjectByName(prefix + "Foot");
+      const anchor = footAnchors.get(prefix);
+      if (upperLeg && lowerLeg && foot && anchor) placeFootAt(side, upperLeg, lowerLeg, foot, anchor);
+    }
+    const gripPoint = side => new THREE.Vector3(side * 0.24, barHeight, barGroup.position.z);
+    placeHandOnBar(-1, gripPoint(-1));
+    placeHandOnBar(1, gripPoint(1));
+  }
+}
+
+function placeFootAt(side, upperLeg, lowerLeg, foot, target) {
+  rig.updateMatrixWorld(true);
+  const hip = upperLeg.getWorldPosition(new THREE.Vector3());
+  const knee = lowerLeg.getWorldPosition(new THREE.Vector3());
+  const ankle = foot.getWorldPosition(new THREE.Vector3());
+  const upperLength = hip.distanceTo(knee);
+  const lowerLength = knee.distanceTo(ankle);
+  const line = target.clone().sub(hip);
+  const maxReach = upperLength + lowerLength - 0.01;
+  const minReach = Math.abs(upperLength - lowerLength) + 0.01;
+  const reach = Math.max(minReach, Math.min(maxReach, line.length()));
+  const direction = line.normalize();
+  const cosine = THREE.MathUtils.clamp((upperLength * upperLength + reach * reach - lowerLength * lowerLength) / (2 * upperLength * reach), -1, 1);
+  const bendDirection = new THREE.Vector3(0, 0, 1).projectOnPlane(direction);
+  if (bendDirection.lengthSq() < 0.001) bendDirection.set(side, 0, 0).projectOnPlane(direction);
+  bendDirection.normalize();
+  const kneeTarget = hip.clone()
+    .addScaledVector(direction, upperLength * cosine)
+    .addScaledVector(bendDirection, upperLength * Math.sqrt(Math.max(0, 1 - cosine * cosine)));
+  aimBoneAt(upperLeg, lowerLeg, kneeTarget);
+  aimBoneAt(lowerLeg, foot, target);
+  const rest = basePose.get(side < 0 ? "LeftFoot" : "RightFoot");
+  if (rest) foot.quaternion.copy(rest);
 }
 
 function onScroll() {
@@ -162,14 +241,8 @@ function onScroll() {
   const range = Math.max(1, story.offsetHeight - innerHeight);
   const progress = clamp(-rect.top / range);
   pose(progress);
-  const labels = [
-    [0.25, "SET YOUR POSITION"],
-    [0.58, "DRIVE THROUGH THE FLOOR"],
-    [0.69, "STAND TALL"],
-    [0.94, "LOWER WITH CONTROL"],
-    [1.01, "RESET"]
-  ];
-  const label = labels.find(([limit]) => progress < limit)?.[1] || "RESET";
+  const labels = [[0.2, "SET YOUR POSITION"], [0.45, "HOLD THE BAR"], [0.65, "DRIVE THROUGH THE FLOOR"], [0.75, "STAND TALL"]];
+  const label = labels.find(([limit]) => progress < limit)?.[1] || "LOWER WITH CONTROL";
   if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
   render();
 }
@@ -195,20 +268,52 @@ loader.load(
     });
     const box = new THREE.Box3().setFromObject(rig);
     const size = box.getSize(new THREE.Vector3());
-    const scale = 3.0 / size.y;
-    rig.scale.setScalar(scale);
+    modelScale = 3.0 / size.y;
+    rig.scale.setScalar(modelScale);
     box.setFromObject(rig);
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
-      if (bone) basePose.set(name, bone.quaternion.clone());
+      if (bone) {
+        basePose.set(name, bone.quaternion.clone());
+        basePosition.set(name, bone.position.clone());
+      }
+    }
+    for (const name of ["LeftFoot", "RightFoot"]) {
+      const foot = rig.getObjectByName(name);
+      if (foot) footAnchors.set(name.replace("Foot", ""), foot.getWorldPosition(new THREE.Vector3()));
     }
     status?.remove();
     resize();
-    onScroll();
-    addEventListener("scroll", onScroll, {passive: true});
+    if (window.gsap && window.ScrollTrigger) {
+      window.gsap.registerPlugin(window.ScrollTrigger);
+      const playhead = {progress: 0};
+      window.gsap.to(playhead, {
+        progress: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: story,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          onUpdate: self => {
+            playhead.progress = self.progress;
+            pose(playhead.progress);
+            const labels = [[0.2, "SET YOUR POSITION"], [0.45, "HOLD THE BAR"], [0.65, "DRIVE THROUGH THE FLOOR"], [0.75, "STAND TALL"]];
+            const label = labels.find(([limit]) => self.progress < limit)?.[1] || "LOWER WITH CONTROL";
+            if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
+            render();
+          }
+        }
+      });
+      window.addEventListener("resize", () => window.ScrollTrigger.refresh());
+      window.ScrollTrigger.refresh();
+    } else {
+      onScroll();
+      addEventListener("scroll", onScroll, {passive: true});
+    }
     addEventListener("resize", resize);
     if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas);
     render();
