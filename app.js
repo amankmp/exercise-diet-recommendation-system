@@ -252,42 +252,7 @@ if ("IntersectionObserver" in window) {
 } else document.querySelectorAll(".reveal").forEach(element => element.classList.add("is-visible"));
 
 
-/* Perspective 3D deadlift scene; scroll progress drives the complete lift */
-(() => {
-  const story=document.querySelector('#lift-story'),svg=document.querySelector('#deadlift-scene');if(!story||!svg)return;
-  const phase=document.querySelector('#lift-phase'),V=(x,y,z)=>({x,y,z}),mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
-  const camera=p=>{const d=8-p.z,f=640;return{x:360+p.x*f/d,y:545-(p.y*.95-p.z*.2)*f/d}};
-  const point=p=>{const q=camera(p);return`${q.x.toFixed(1)},${q.y.toFixed(1)}`};
-  const polygon=(pts,fill,stroke='#171717',sw=2)=>`<polygon points="${pts.map(point).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  const ell=(p,rx,ry,fill,stroke='#171717',sw=2,shift=0)=>{const q=camera(p);return`<ellipse cx="${(q.x+shift).toFixed(1)}" cy="${q.y.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`};
-  const limb=(a,b,w,color,shade)=>{const A=camera(a),B=camera(b),dx=B.x-A.x,dy=B.y-A.y,n=Math.hypot(dx,dy)||1,nx=-dy/n*w/2,ny=dx/n*w/2,front=[[A.x+nx,A.y+ny],[A.x-nx,A.y-ny],[B.x-nx,B.y-ny],[B.x+nx,B.y+ny]],side=front.map(([x,y])=>[x+8,y-5]);return`<polygon points="${side.map(p=>p.join(',')).join(' ')}" fill="${shade}" stroke="#171717" stroke-width="3" stroke-linejoin="round"/><polygon points="${front.map(p=>p.join(',')).join(' ')}" fill="${color}" stroke="#171717" stroke-width="3" stroke-linejoin="round"/><polyline points="${(A.x+nx*.45).toFixed(1)},${(A.y+ny*.45).toFixed(1)} ${(B.x+nx*.45).toFixed(1)},${(B.y+ny*.45).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.36)" stroke-width="2"/>`};
-  const smooth=t=>t*t*(3-2*t);
-  const render=progress=>{
-    const t=smooth(progress),p=(a,b)=>a+(b-a)*t,x=-.18;
-    const ankleA=V(x-.32,.42,.2),ankleB=V(x+.32,.42,-.2),kneeA=V(x-.32,p(1.45,1.62),.2),kneeB=V(x+.32,p(1.35,1.62),-.2),hip=V(x,p(2.14,2.85),0),shoulder=V(p(.75,-.04),p(3.45,4.38),0),head=V(shoulder.x-.1,p(4.12,5.28),0),barY=p(.6,2.62),barA=V(-2.35,barY,0),barB=V(2.35,barY,0),elbowA=V(p(.12,-.42),p(2.78,3.03),.3),elbowB=V(elbowA.x+.42,elbowA.y,-.3),wristA=V(-.62,barY+.12,.3),wristB=V(-.2,barY+.12,-.3);
-    let s='<g aria-hidden="true">';
-    s+=polygon([V(-3,.04,-1),V(3,.04,-1),V(3,.04,1),V(-3,.04,1)],'#929292','#6a6a6a',2);
-    // Bar and plates stay behind the lifter, with visible thickness on both ends.
-    const A=camera(barA),B=camera(barB);s+=`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#262626" stroke-width="9"/>`;
-    for(const x0 of [-2.35,-1.95,1.95,2.35]){const c=camera(V(x0,barY,.1));s+=`<path d="M${c.x-8},${c.y-35} L${c.x+2},${c.y-39} L${c.x+10},${c.y-34} L${c.x+10},${c.y+34} L${c.x+2},${c.y+39} L${c.x-8},${c.y+35} Z" fill="${Math.abs(x0)>2?'#8B0000':'#4a4a4a'}" stroke="#171717" stroke-width="3"/><ellipse cx="${c.x-8}" cy="${c.y}" rx="8" ry="35" fill="${Math.abs(x0)>2?'#8B0000':'#555'}" stroke="#171717" stroke-width="3"/>`}
-    // Far leg and far arm establish depth before the front-facing body planes.
-    s+=limb(ankleB,kneeB,22,'#bd8a68','#704832');s+=limb(kneeB,hip,30,'#393939','#202020');
-    const hipL=V(hip.x-.25,hip.y+.05,.28),hipR=V(hip.x+.25,hip.y+.05,-.28),shL=V(shoulder.x-.25,shoulder.y,.28),shR=V(shoulder.x+.25,shoulder.y,-.28);
-    s+=polygon([shR,shL,hipL,hipR],'#520000');s+=polygon([shL,V(shL.x+.28,shL.y+.05,.28),V(hipL.x+.28,hipL.y,.28),hipL],'#8B0000');s+=polygon([shL,shR,hipR,hipL],'#8B0000');
-    s+=limb(ankleA,kneeA,25,'#d0a080','#80533b');s+=limb(kneeA,hip,38,'#272727','#151515');
-    s+=limb(V(shoulder.x-.20,shoulder.y-.18,-.3),elbowB,15,'#a97a5c','#65462f');s+=limb(elbowB,wristB,13,'#9c7055','#5f422e');
-    s+=limb(V(shoulder.x-.25,shoulder.y-.15,.3),elbowA,16,'#d0a080','#80533b');s+=limb(elbowA,wristA,14,'#bd8a68','#704832');
-    s+=limb(V(head.x,head.y-.33,0),V(shoulder.x,shoulder.y-.18,0),17,'#bd8a68','#704832');
-    const h=camera(head);s+=`<ellipse cx="${h.x+7}" cy="${h.y-3}" rx="22" ry="29" fill="#654531" stroke="#171717" stroke-width="3"/><ellipse cx="${h.x}" cy="${h.y}" rx="22" ry="29" fill="#bd8a68" stroke="#171717" stroke-width="3"/><ellipse cx="${h.x-10}" cy="${h.y+2}" rx="5" ry="8" fill="#dda17a"/>`;
-    // Grip hands wrap over the raised or lowered shaft.
-    s+=ell(wristA,8,10,'#e0ad88');s+=ell(wristB,8,10,'#bd8a68');
-    // Shoe soles stay planted while the hips, torso, arms and bar move.
-    for(const foot of [ankleA,ankleB]){const q=camera(foot);s+=`<path d="M${q.x-15},${q.y-7} l24,-1 27,9 -2,12 -50,-1 Z" fill="#171717" stroke="#111" stroke-width="3"/><path d="M${q.x-16},${q.y+11} l52,0 1,7 -51,1 Z" fill="#8B0000"/>`}
-    s+='</g>';svg.innerHTML=s;
-  };
-  let frame=0;const update=()=>{frame=0;const rect=story.getBoundingClientRect(),travel=Math.max(1,story.offsetHeight-innerHeight),progress=Math.max(0,Math.min(1,-rect.top/travel));render(progress);if(phase){const label=progress<.28?'SET YOUR POSITION':progress<.72?'DRIVE UP':progress<1?'PASS THE KNEES':'STAND TALL';if(phase.textContent!==label)phase.textContent=label}};
-  const request=()=>{if(!frame)frame=requestAnimationFrame(update)},resize=()=>request();addEventListener('scroll',request,{passive:true});addEventListener('resize',resize);request();
-})();const foodSearchForm = document.querySelector("#food-search-form");
+const foodSearchForm = document.querySelector("#food-search-form");
 if (foodSearchForm) {
   const searchInput = document.querySelector("#food-query");
   const searchStatus = document.querySelector("#food-search-status");
