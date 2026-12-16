@@ -178,7 +178,7 @@ function pose(progress) {
   const barLift = progress < 0.5
     ? segment(progress, 0.25, 0.5) * 0.55
     : 0.55 + segment(progress, 0.5, 1) * 0.45;
-  const bend = hinge * 0.90;
+  const bend = hinge * 0.86;
   setJoint("Hips", bend * 0.83);
   setJoint("Spine", bend * 0.07);
   setJoint("Chest", bend * 0.09);
@@ -197,8 +197,8 @@ function pose(progress) {
   const hips = rig.getObjectByName("Hips");
   const hipsRest = basePosition.get("Hips");
   if (hips && hipsRest) {
-    hips.position.y = hipsRest.y - hinge * (0.22 / modelScale);
-    hips.position.z = hipsRest.z - hinge * (0.16 / modelScale);
+    hips.position.y = hipsRest.y - hinge * (0.21 / modelScale);
+    hips.position.z = hipsRest.z - hinge * (0.14 / modelScale);
   }
   {
     rig.updateMatrixWorld(true);
