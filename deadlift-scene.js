@@ -189,7 +189,7 @@ function pose(progress) {
   setJoint("RightLowerArm", 0);
   setJoint("LeftHand", 0);
   setJoint("RightHand", 0);
-  let barHeight = lerp(0.18, 0.78, barLift);
+  let barHeight = lerp(0.18, 0.60, barLift);
   barGroup.position.y = barHeight;
   barGroup.position.z = 0.11;
   const hips = rig.getObjectByName("Hips");
@@ -298,6 +298,14 @@ loader.load(
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
+    // Calibrate the existing forearm and upper-arm lengths once to the supplied
+    // character's scale. The IK then keeps these dimensions fixed on every frame.
+    for (const side of ["Left", "Right"]) {
+      for (const name of ["UpperArm", "LowerArm"]) {
+        const bone = rig.getObjectByName(side + name);
+        if (bone) bone.scale.y *= 1.4;
+      }
+    }
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
       if (bone) {
