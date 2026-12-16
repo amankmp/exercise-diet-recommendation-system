@@ -92,7 +92,6 @@ let basePose = new Map();
 let basePosition = new Map();
 let modelScale = 1;
 const footAnchors = new Map();
-const armBaseScale = new Map();
 const smooth = value => value * value * (3 - 2 * value);
 const clamp = value => Math.max(0, Math.min(1, value));
 const segment = (p, from, to) => smooth(clamp((p - from) / (to - from)));
@@ -143,24 +142,10 @@ function placeHandOnBar(side, target) {
   const lowerArm = rig.getObjectByName(prefix + "LowerArm");
   const hand = rig.getObjectByName(prefix + "Hand");
   if (!upper || !lowerArm || !hand) return;
-  const upperScale = armBaseScale.get(upper.name);
-  const lowerScale = armBaseScale.get(lowerArm.name);
-  if (upperScale && lowerScale) {
-    upper.scale.copy(upperScale);
-    lowerArm.scale.copy(lowerScale);
-  }
   rig.updateMatrixWorld(true);
   const shoulder = upper.getWorldPosition(new THREE.Vector3());
   const elbowAtRest = lowerArm.getWorldPosition(new THREE.Vector3());
   const wristAtRest = hand.getWorldPosition(new THREE.Vector3());
-  const targetDistance = shoulder.distanceTo(target);
-  const armLength = shoulder.distanceTo(elbowAtRest) + elbowAtRest.distanceTo(wristAtRest);
-  const stretch = THREE.MathUtils.clamp((targetDistance + 0.012) / armLength, 0.82, 1.22);
-  if (upperScale && lowerScale) {
-    upper.scale.copy(upperScale).multiply(new THREE.Vector3(1, stretch, 1));
-    lowerArm.scale.copy(lowerScale).multiply(new THREE.Vector3(1, stretch, 1));
-  }
-  rig.updateMatrixWorld(true);
   const shoulderAfterScale = upper.getWorldPosition(new THREE.Vector3());
   const elbow = lowerArm.getWorldPosition(new THREE.Vector3());
   const wrist = hand.getWorldPosition(new THREE.Vector3());
@@ -186,12 +171,11 @@ function placeHandOnBar(side, target) {
 
 function pose(progress) {
   if (!rig) return;
-  const setup = segment(progress, 0, 0.2);
-  const lift = segment(progress, 0.45, 0.65);
-  const lowering = segment(progress, 0.75, 1);
-  const hinge = setup * (1 - lift) + lowering;
-  const barLift = lift * (1 - lowering);
-  const bend = hinge * 1.44;
+  // Begin in a conventional deadlift setup; complete the pull by 90% and hold.
+  const lift = segment(progress, 0.25, 0.90);
+  const hinge = 1 - lift;
+  const barLift = lift;
+  const bend = hinge * 0.82;
   setJoint("Hips", bend * 0.83);
   setJoint("Spine", bend * 0.07);
   setJoint("Chest", bend * 0.09);
@@ -204,7 +188,7 @@ function pose(progress) {
   setJoint("RightLowerArm", 0);
   setJoint("LeftHand", 0);
   setJoint("RightHand", 0);
-  const barHeight = lerp(0.18, 1.02, barLift);
+  let barHeight = lerp(0.18, 1.02, barLift);
   barGroup.position.y = barHeight;
   barGroup.position.z = 0.11;
   const hips = rig.getObjectByName("Hips");
@@ -213,7 +197,7 @@ function pose(progress) {
     hips.position.y = hipsRest.y - hinge * (0.20 / modelScale);
     hips.position.z = hipsRest.z - hinge * (0.13 / modelScale);
   }
-  if (setup > 0.12 || lift > 0.01 || lowering > 0.01) {
+  {
     rig.updateMatrixWorld(true);
     for (const side of [-1, 1]) {
       const prefix = side > 0 ? "Left" : "Right";
@@ -223,6 +207,25 @@ function pose(progress) {
       const anchor = footAnchors.get(prefix);
       if (upperLeg && lowerLeg && foot && anchor) placeFootAt(side, upperLeg, lowerLeg, foot, anchor);
     }
+    // Keep the shaft inside the arms' natural reach. The shared hand target makes
+    // the bar and hands travel together without changing limb scale while scrubbing.
+    for (const side of [-1, 1]) {
+      const prefix = side > 0 ? "Left" : "Right";
+      const upper = rig.getObjectByName(prefix + "UpperArm");
+      const lower = rig.getObjectByName(prefix + "LowerArm");
+      const hand = rig.getObjectByName(prefix + "Hand");
+      if (!upper || !lower || !hand) continue;
+      const shoulder = upper.getWorldPosition(new THREE.Vector3());
+      const elbow = lower.getWorldPosition(new THREE.Vector3());
+      const wrist = hand.getWorldPosition(new THREE.Vector3());
+      const reach = shoulder.distanceTo(elbow) + elbow.distanceTo(wrist) - 0.012;
+      const dx = side * 0.30 - shoulder.x;
+      const dz = barGroup.position.z - shoulder.z;
+      const verticalReach = Math.sqrt(Math.max(0.01, reach * reach - dx * dx - dz * dz));
+      barHeight = Math.min(barHeight, shoulder.y - verticalReach);
+    }
+    barHeight = Math.max(0.18, barHeight);
+    barGroup.position.y = barHeight;
     const gripPoint = side => new THREE.Vector3(side * 0.30, barHeight, barGroup.position.z);
     placeHandOnBar(-1, gripPoint(-1));
     placeHandOnBar(1, gripPoint(1));
@@ -259,8 +262,8 @@ function onScroll() {
   const range = Math.max(1, story.offsetHeight - innerHeight);
   const progress = clamp(-rect.top / range);
   pose(progress);
-  const labels = [[0.2, "SET YOUR POSITION"], [0.45, "HOLD THE BAR"], [0.65, "DRIVE THROUGH THE FLOOR"], [0.75, "STAND TALL"]];
-  const label = labels.find(([limit]) => progress < limit)?.[1] || "LOWER WITH CONTROL";
+  const labels = [[0.25, "SET POSITION · GRIP THE BAR"], [0.5, "DRIVE THROUGH THE FLOOR"], [0.75, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
+  const label = labels.find(([limit]) => progress < limit)?.[1] || "LOCKOUT · HOLD";
   if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
   render();
 }
@@ -294,17 +297,6 @@ loader.load(
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
-    // The source avatar's upper and lower arms are unusually short for its body.
-    // Extend the rig segments modestly so a conventional straight-arm grip is reachable.
-    for (const prefix of ["Left", "Right"]) {
-      for (const segmentName of ["UpperArm", "LowerArm"]) {
-        const bone = rig.getObjectByName(prefix + segmentName);
-        if (bone) {
-          bone.scale.y *= 1.55;
-          armBaseScale.set(bone.name, bone.scale.clone());
-        }
-      }
-    }
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
       if (bone) {
@@ -332,8 +324,8 @@ loader.load(
           onUpdate: self => {
             playhead.progress = self.progress;
             pose(playhead.progress);
-            const labels = [[0.2, "SET YOUR POSITION"], [0.45, "HOLD THE BAR"], [0.65, "DRIVE THROUGH THE FLOOR"], [0.75, "STAND TALL"]];
-            const label = labels.find(([limit]) => self.progress < limit)?.[1] || "LOWER WITH CONTROL";
+            const labels = [[0.25, "SET POSITION · GRIP THE BAR"], [0.5, "DRIVE THROUGH THE FLOOR"], [0.75, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
+            const label = labels.find(([limit]) => self.progress < limit)?.[1] || "LOCKOUT · HOLD";
             if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
             render();
           }
