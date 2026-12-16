@@ -300,6 +300,14 @@ loader.load(
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
+    // Calibrate the existing rig's short arm segments once at load. This is a
+    // fixed rest-pose correction; the skeleton is never stretched while scrolling.
+    for (const side of ["Left", "Right"]) {
+      for (const name of ["UpperArm", "LowerArm"]) {
+        const bone = rig.getObjectByName(side + name);
+        if (bone) bone.scale.y *= 1.4;
+      }
+    }
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
       if (bone) {
