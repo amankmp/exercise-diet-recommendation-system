@@ -188,7 +188,7 @@ function pose(progress) {
   setJoint("RightLowerArm", 0);
   setJoint("LeftHand", 0);
   setJoint("RightHand", 0);
-  let barHeight = lerp(0.18, 1.02, barLift);
+  let barHeight = lerp(0.18, 0.78, barLift);
   barGroup.position.y = barHeight;
   barGroup.position.z = 0.11;
   const hips = rig.getObjectByName("Hips");
