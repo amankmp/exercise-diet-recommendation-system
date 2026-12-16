@@ -298,15 +298,6 @@ loader.load(
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
-    // The supplied avatar's arm bones are undersized relative to its torso.
-    // Correct their rest proportion once so relaxed fingertips sit at mid-thigh;
-    // these lengths stay fixed for every scroll pose.
-    for (const side of ["Left", "Right"]) {
-      for (const segmentName of ["UpperArm", "LowerArm"]) {
-        const bone = rig.getObjectByName(side + segmentName);
-        if (bone) bone.scale.y *= 1.4;
-      }
-    }
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
       if (bone) {
