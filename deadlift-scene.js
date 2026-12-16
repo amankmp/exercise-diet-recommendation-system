@@ -153,9 +153,9 @@ function placeHandOnBar(side, target) {
   const shoulder = upper.getWorldPosition(new THREE.Vector3());
   const elbowAtRest = lowerArm.getWorldPosition(new THREE.Vector3());
   const wristAtRest = hand.getWorldPosition(new THREE.Vector3());
-  const reach = shoulder.distanceTo(target);
+  const targetDistance = shoulder.distanceTo(target);
   const armLength = shoulder.distanceTo(elbowAtRest) + elbowAtRest.distanceTo(wristAtRest);
-  const stretch = THREE.MathUtils.clamp((reach + 0.012) / armLength, 0.82, 1.22);
+  const stretch = THREE.MathUtils.clamp((targetDistance + 0.012) / armLength, 0.82, 1.22);
   if (upperScale && lowerScale) {
     upper.scale.copy(upperScale).multiply(new THREE.Vector3(1, stretch, 1));
     lowerArm.scale.copy(lowerScale).multiply(new THREE.Vector3(1, stretch, 1));
