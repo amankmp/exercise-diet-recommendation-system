@@ -92,6 +92,7 @@ let basePose = new Map();
 let basePosition = new Map();
 let modelScale = 1;
 const footAnchors = new Map();
+const armBaseScale = new Map();
 const smooth = value => value * value * (3 - 2 * value);
 const clamp = value => Math.max(0, Math.min(1, value));
 const segment = (p, from, to) => smooth(clamp((p - from) / (to - from)));
@@ -142,11 +143,28 @@ function placeHandOnBar(side, target) {
   const lowerArm = rig.getObjectByName(prefix + "LowerArm");
   const hand = rig.getObjectByName(prefix + "Hand");
   if (!upper || !lowerArm || !hand) return;
+  const upperScale = armBaseScale.get(upper.name);
+  const lowerScale = armBaseScale.get(lowerArm.name);
+  if (upperScale && lowerScale) {
+    upper.scale.copy(upperScale);
+    lowerArm.scale.copy(lowerScale);
+  }
   rig.updateMatrixWorld(true);
   const shoulder = upper.getWorldPosition(new THREE.Vector3());
+  const elbowAtRest = lowerArm.getWorldPosition(new THREE.Vector3());
+  const wristAtRest = hand.getWorldPosition(new THREE.Vector3());
+  const reach = shoulder.distanceTo(target);
+  const armLength = shoulder.distanceTo(elbowAtRest) + elbowAtRest.distanceTo(wristAtRest);
+  const stretch = THREE.MathUtils.clamp((reach + 0.012) / armLength, 0.82, 1.22);
+  if (upperScale && lowerScale) {
+    upper.scale.copy(upperScale).multiply(new THREE.Vector3(1, stretch, 1));
+    lowerArm.scale.copy(lowerScale).multiply(new THREE.Vector3(1, stretch, 1));
+  }
+  rig.updateMatrixWorld(true);
+  const shoulderAfterScale = upper.getWorldPosition(new THREE.Vector3());
   const elbow = lowerArm.getWorldPosition(new THREE.Vector3());
   const wrist = hand.getWorldPosition(new THREE.Vector3());
-  const upperLength = shoulder.distanceTo(elbow);
+  const upperLength = shoulderAfterScale.distanceTo(elbow);
   const lowerLength = elbow.distanceTo(wrist);
   if (upperLength < 0.01 || lowerLength < 0.01) return;
   const line = target.clone().sub(shoulder);
@@ -205,7 +223,7 @@ function pose(progress) {
       const anchor = footAnchors.get(prefix);
       if (upperLeg && lowerLeg && foot && anchor) placeFootAt(side, upperLeg, lowerLeg, foot, anchor);
     }
-    const gripPoint = side => new THREE.Vector3(side * 0.24, barHeight, barGroup.position.z);
+    const gripPoint = side => new THREE.Vector3(side * 0.30, barHeight, barGroup.position.z);
     placeHandOnBar(-1, gripPoint(-1));
     placeHandOnBar(1, gripPoint(1));
   }
@@ -281,7 +299,10 @@ loader.load(
     for (const prefix of ["Left", "Right"]) {
       for (const segmentName of ["UpperArm", "LowerArm"]) {
         const bone = rig.getObjectByName(prefix + segmentName);
-        if (bone) bone.scale.y *= 1.55;
+        if (bone) {
+          bone.scale.y *= 1.55;
+          armBaseScale.set(bone.name, bone.scale.clone());
+        }
       }
     }
     for (const name of jointNames) {
