@@ -173,12 +173,12 @@ function placeHandOnBar(side, target) {
 function pose(progress) {
   if (!rig) return;
   // Begin in a conventional deadlift setup; complete the pull by 90% and hold.
-  const lift = segment(progress, 0.20, 0.90);
+  const lift = segment(progress, 0.25, 1);
   const hinge = 1 - lift;
-  const barLift = progress < 0.45
-    ? segment(progress, 0.20, 0.45) * 0.55
-    : 0.55 + segment(progress, 0.45, 0.90) * 0.45;
-  const bend = hinge * 0.82;
+  const barLift = progress < 0.5
+    ? segment(progress, 0.25, 0.5) * 0.55
+    : 0.55 + segment(progress, 0.5, 1) * 0.45;
+  const bend = hinge * 0.92;
   setJoint("Hips", bend * 0.83);
   setJoint("Spine", bend * 0.07);
   setJoint("Chest", bend * 0.09);
@@ -197,8 +197,8 @@ function pose(progress) {
   const hips = rig.getObjectByName("Hips");
   const hipsRest = basePosition.get("Hips");
   if (hips && hipsRest) {
-    hips.position.y = hipsRest.y - hinge * (0.20 / modelScale);
-    hips.position.z = hipsRest.z - hinge * (0.13 / modelScale);
+    hips.position.y = hipsRest.y - hinge * (0.22 / modelScale);
+    hips.position.z = hipsRest.z - hinge * (0.17 / modelScale);
   }
   {
     rig.updateMatrixWorld(true);
@@ -265,7 +265,7 @@ function onScroll() {
   const range = Math.max(1, story.offsetHeight - innerHeight);
   const progress = clamp(-rect.top / range);
   pose(progress);
-  const labels = [[0.2, "SET POSITION · GRIP THE BAR"], [0.45, "DRIVE THROUGH THE FLOOR"], [0.7, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
+  const labels = [[0.25, "SET POSITION · GRIP THE BAR"], [0.5, "DRIVE THROUGH THE FLOOR"], [0.75, "EXTEND THE HIPS"], [1, "LOCKOUT · HOLD"]];
   const label = labels.find(([limit]) => progress < limit)?.[1] || "LOCKOUT · HOLD";
   if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
   render();
@@ -300,14 +300,6 @@ loader.load(
     rig.position.x -= (box.min.x + box.max.x) / 2;
     rig.position.y -= box.min.y;
     liftRoot.add(rig);
-    // Calibrate the existing forearm and upper-arm lengths once to the supplied
-    // character's scale. The IK then keeps these dimensions fixed on every frame.
-    for (const side of ["Left", "Right"]) {
-      for (const name of ["UpperArm", "LowerArm"]) {
-        const bone = rig.getObjectByName(side + name);
-        if (bone) bone.scale.y *= 1.4;
-      }
-    }
     for (const name of jointNames) {
       const bone = rig.getObjectByName(name);
       if (bone) {
@@ -338,7 +330,7 @@ loader.load(
           onUpdate: self => {
             playhead.progress = self.progress;
             pose(playhead.progress);
-            const labels = [[0.2, "SET POSITION · GRIP THE BAR"], [0.45, "DRIVE THROUGH THE FLOOR"], [0.7, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
+            const labels = [[0.25, "SET POSITION · GRIP THE BAR"], [0.5, "DRIVE THROUGH THE FLOOR"], [0.75, "EXTEND THE HIPS"], [1, "LOCKOUT · HOLD"]];
             const label = labels.find(([limit]) => self.progress < limit)?.[1] || "LOCKOUT · HOLD";
             if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
             render();
