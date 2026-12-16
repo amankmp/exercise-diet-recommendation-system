@@ -173,9 +173,11 @@ function placeHandOnBar(side, target) {
 function pose(progress) {
   if (!rig) return;
   // Begin in a conventional deadlift setup; complete the pull by 90% and hold.
-  const lift = segment(progress, 0.25, 0.90);
+  const lift = segment(progress, 0.20, 0.90);
   const hinge = 1 - lift;
-  const barLift = lift;
+  const barLift = progress < 0.45
+    ? segment(progress, 0.20, 0.45) * 0.55
+    : 0.55 + segment(progress, 0.45, 0.90) * 0.45;
   const bend = hinge * 0.82;
   setJoint("Hips", bend * 0.83);
   setJoint("Spine", bend * 0.07);
@@ -263,7 +265,7 @@ function onScroll() {
   const range = Math.max(1, story.offsetHeight - innerHeight);
   const progress = clamp(-rect.top / range);
   pose(progress);
-  const labels = [[0.25, "SET POSITION · GRIP THE BAR"], [0.5, "DRIVE THROUGH THE FLOOR"], [0.75, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
+  const labels = [[0.2, "SET POSITION · GRIP THE BAR"], [0.45, "DRIVE THROUGH THE FLOOR"], [0.7, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
   const label = labels.find(([limit]) => progress < limit)?.[1] || "LOCKOUT · HOLD";
   if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
   render();
@@ -336,7 +338,7 @@ loader.load(
           onUpdate: self => {
             playhead.progress = self.progress;
             pose(playhead.progress);
-            const labels = [[0.25, "SET POSITION · GRIP THE BAR"], [0.5, "DRIVE THROUGH THE FLOOR"], [0.75, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
+            const labels = [[0.2, "SET POSITION · GRIP THE BAR"], [0.45, "DRIVE THROUGH THE FLOOR"], [0.7, "EXTEND THE HIPS"], [0.9, "LOCKOUT · HOLD"]];
             const label = labels.find(([limit]) => self.progress < limit)?.[1] || "LOCKOUT · HOLD";
             if (phaseLabel && phaseLabel.textContent !== label) phaseLabel.textContent = label;
             render();
