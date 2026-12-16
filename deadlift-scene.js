@@ -308,6 +308,9 @@ loader.load(
       const foot = rig.getObjectByName(name);
       if (foot) footAnchors.set(name.replace("Foot", ""), foot.getWorldPosition(new THREE.Vector3()));
     }
+    // Apply the bent setup pose immediately; ScrollTrigger may not emit an
+    // update until the user first moves the page.
+    pose(0);
     status?.remove();
     resize();
     if (window.gsap && window.ScrollTrigger) {
