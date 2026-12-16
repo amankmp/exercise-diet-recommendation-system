@@ -53,6 +53,7 @@ trim.position.set(0, -0.01, 1.12);
 scene.add(trim);
 
 const barGroup = new THREE.Group();
+const gripHalfWidth = 0.42;
 scene.add(barGroup);
 const metal = new THREE.MeshStandardMaterial({color: "#BFC1C3", metalness: 0.86, roughness: 0.28});
 const darkMetal = new THREE.MeshStandardMaterial({color: "#292929", metalness: 0.78, roughness: 0.33});
@@ -219,14 +220,14 @@ function pose(progress) {
       const elbow = lower.getWorldPosition(new THREE.Vector3());
       const wrist = hand.getWorldPosition(new THREE.Vector3());
       const reach = shoulder.distanceTo(elbow) + elbow.distanceTo(wrist) - 0.012;
-      const dx = side * 0.30 - shoulder.x;
+      const dx = side * gripHalfWidth - shoulder.x;
       const dz = barGroup.position.z - shoulder.z;
       const verticalReach = Math.sqrt(Math.max(0.01, reach * reach - dx * dx - dz * dz));
       barHeight = Math.min(barHeight, shoulder.y - verticalReach);
     }
     barHeight = Math.max(0.18, barHeight);
     barGroup.position.y = barHeight;
-    const gripPoint = side => new THREE.Vector3(side * 0.30, barHeight, barGroup.position.z);
+    const gripPoint = side => new THREE.Vector3(side * gripHalfWidth, barHeight, barGroup.position.z);
     placeHandOnBar(-1, gripPoint(-1));
     placeHandOnBar(1, gripPoint(1));
   }
