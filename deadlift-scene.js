@@ -303,7 +303,7 @@ loader.load(
     for (const side of ["Left", "Right"]) {
       for (const segmentName of ["UpperArm", "LowerArm"]) {
         const bone = rig.getObjectByName(side + segmentName);
-        if (bone) bone.scale.y *= 1.25;
+        if (bone) bone.scale.y *= 1.4;
       }
     }
     for (const name of jointNames) {
