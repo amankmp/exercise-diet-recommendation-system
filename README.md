@@ -11,30 +11,32 @@
 - Meal suggestions filtered by diet and declared allergens, and a seven-day home or gym routine filtered by setting and equipment.
 - Meal feedback that affects later rankings, saved plans, and clear-data controls using this browser's local storage.
 - Food search using USDA FoodData Central, representative Wikimedia Commons photos, gram-based logging, local daily diaries and a nutrition chart with clearly labeled reference targets.
+- Responsive account page at `account.html` with registration, sign-in, profile editing, sign-out and account deletion.
+- Express API with PostgreSQL profiles, Argon2id password hashes, PostgreSQL-backed sessions, rate limits and input validation.
 
 FoodData Central search uses the published DEMO_KEY with a local request cap; production traffic should use a server-side proxy and a project-owned key. Photos are representative Wikimedia Commons images, with attribution links shown beside them.
 
-The report describes a proposed Flask, scikit-learn and MySQL architecture. This deliverable is a front-end prototype: it uses a small hand-curated demonstration catalog and browser local storage. It does not implement account registration, a Flask API, MySQL persistence, administrator tools, or a validated clinical recommendation model. Saved data stays in the current browser and is not synced between devices.
+The report describes a proposed Flask, scikit-learn and MySQL architecture. The account API here is a separate Node.js and PostgreSQL implementation. The planner, feedback, saved plans and food diary still use this browser's local storage; they are not currently synced to the account or between devices. The recommendation catalog remains a demonstration and is not a clinically validated model.
 
 ## Run locally
 
-Open index.html in a current browser, or serve the folder with any static file server. For example:
+The planner can be opened as a static site, but account creation and sign-in need the backend and database. For a full local run, install Node.js 20 or newer and PostgreSQL, create a database, then:
 
-    npx serve .
+    npm install
+    copy .env.example .env
+    npm start
 
-No build step or dependency installation is required for the website itself.
+Set `DATABASE_URL` in `.env` to your PostgreSQL connection string and use a long random `SESSION_SECRET`. Then open `http://localhost:3000/account.html`.
 
-## Publish with GitHub Pages
+## Hosting
 
-The workflow at .github/workflows/pages.yml publishes the static site whenever a commit reaches main.
+GitHub Pages can publish the static pages, but it cannot run the Node.js API or PostgreSQL database. `render.yaml` describes a Render web service and PostgreSQL database; connecting the repository to Render and creating that Blueprint deploys the complete application on one origin. Review the service plans and pricing in Render before confirming creation, because the declared resources may be paid. Render serves the website and API from one host, so the account page and session cookie use the same origin.
 
-1. In repository Settings → Pages, set the build and deployment source to GitHub Actions.
-2. Open the Actions tab and wait for Deploy static site to GitHub Pages to finish.
-3. GitHub Pages will show the published URL under Settings → Pages and in the workflow deployment environment.
+The GitHub Pages workflow remains for static previews; account actions show a backend-required message there until the Node service is deployed.
 
 ## Health and privacy note
 
-This prototype provides general wellness guidance only. BMI and calorie calculations are estimates and do not replace advice from a doctor, registered dietitian or qualified trainer. The prototype does not generate a plan for users outside the report's 18–30 age range or when a listed medical screening condition is selected. A low BMI does not receive a calorie-reduction target. Allergy and diet choices are hard filters in the demonstration meal list. Avoid entering identifying information; saved profile values and feedback stay in this browser's local storage until cleared.
+This project provides general wellness guidance only. BMI and calorie calculations are estimates and do not replace advice from a doctor, registered dietitian or qualified trainer. A low BMI does not receive a calorie-reduction target. Allergy and diet choices are hard filters in the demonstration meal list. The account stores name, phone, email and fitness profile information in PostgreSQL, including optional injury and allergy notes. Deploy it only to an account and database you control, keep credentials private, and review privacy requirements for your course and intended users before collecting real health information. Users can delete their stored account on the account page.
 
 ## Project team
 

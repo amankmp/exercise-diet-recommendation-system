@@ -1,0 +1,40 @@
+.account-page{padding-block:68px 100px;max-width:1040px}
+.account-heading{max-width:760px;padding-bottom:34px;border-bottom:1px solid #777;margin-bottom:30px}
+.account-heading h1{max-width:760px;margin-bottom:15px}
+.account-heading>p:last-child,.account-intro{font-size:18px;line-height:1.6;color:#111!important;max-width:700px}
+.account-panel{max-width:900px;padding:28px 0 0}
+.account-tabs{display:flex;gap:26px;border-bottom:1px solid #777;margin-bottom:25px}
+.account-tabs button{font-size:17px;font-weight:600;background:transparent;border:0;border-bottom:3px solid transparent;padding:0 0 12px;cursor:pointer}
+.account-tabs button[aria-selected=true]{border-color:#8B0000}
+.account-panel h2{font-size:clamp(30px,4vw,44px);margin:0 0 10px}
+.account-form fieldset{border:0;border-bottom:1px solid #888;margin:0 0 30px;padding:0 0 28px;min-width:0}
+.account-form legend{font-size:21px;font-weight:700;margin-bottom:18px;padding:0}
+.account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 26px}
+.account-grid-single{grid-template-columns:minmax(0,1fr);max-width:640px}
+.account-form label{display:block;color:#000!important;font-size:16px;font-weight:600;line-height:1.4}
+.account-form label>span:not(.consent-check span){font-weight:400;color:#222!important}
+.account-form input,.account-form select,.account-form textarea{display:block;width:100%;min-height:49px;margin-top:8px;padding:10px 12px;background:#D3D3D3;color:#000;border:1px solid #555;border-radius:0;font:inherit;font-size:16px}
+.account-form textarea{min-height:112px;resize:vertical}
+.account-form input:focus,.account-form select:focus,.account-form textarea:focus{outline:2px solid #8B0000;outline-offset:2px}
+.account-form input:disabled{opacity:.7}
+.account-form small{display:block;font-size:13px;font-weight:400;line-height:1.5;color:#222!important;margin-top:5px}
+.consent-check{display:grid!important;grid-template-columns:22px 1fr;gap:12px;align-items:start;margin-top:24px;max-width:770px;font-size:15px!important;font-weight:400!important}
+.consent-check input{width:20px;height:20px;min-height:20px;margin:2px 0 0;accent-color:#8B0000}
+.consent-check span{line-height:1.55;color:#111!important}
+.account-submit{min-width:190px;min-height:50px;background:#C0C0C0!important;border:2px solid #8B0000!important;color:#000!important;font-size:16px!important;font-weight:700!important}
+.account-submit:hover{background:#D3D3D3!important;color:#000!important}
+.account-message{min-height:27px;margin:12px 0 0;font-size:16px;color:#000!important}
+.account-message[data-kind=error]{color:#680000!important;font-weight:700}
+.account-message[data-kind=success]{color:#123b21!important;font-weight:700}
+.login-form{max-width:680px}
+.profile-topline{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.profile-topline .eyebrow{margin-bottom:8px}
+.profile-topline .outline-button{border:1px solid #555;background:transparent;min-height:44px;padding:0 16px;cursor:pointer}
+.profile-panel>.account-intro{margin:10px 0 28px}
+.profile-panel>.account-form>label{margin-top:22px}
+.delete-account{border-top:1px solid #888;margin-top:48px;padding-top:24px}
+.delete-account h3{font-size:23px;margin:0 0 8px}
+.delete-account p{font-size:16px;line-height:1.5}
+.delete-account .clear-button{font-size:15px;color:#680000!important;border-color:#680000}
+@media(max-width:700px){.account-page{padding-block:44px 72px}.account-heading h1{font-size:clamp(36px,10vw,52px)}.account-heading>p:last-child,.account-intro{font-size:17px}.account-grid{grid-template-columns:1fr;gap:17px}.account-tabs{gap:20px}.account-tabs button{font-size:16px}.account-form legend{font-size:20px}.profile-topline{align-items:flex-start}.profile-topline .outline-button{flex:0 0 auto}.account-form label{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.account-form *{scroll-behavior:auto}}

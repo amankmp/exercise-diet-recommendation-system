@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#C0C0C0">
+  <meta name="description" content="Create an account or sign in to manage your Form and Fuel fitness profile.">
+  <title>Your account | Form and Fuel</title>
+  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="account.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="index.html" aria-label="Form and Fuel planner"><span class="mark">F</span><span>FORM AND FUEL</span></a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation"><span></span><span></span></button>
+    <nav id="main-nav" class="main-nav" aria-label="Main navigation">
+      <a href="index.html">Planner</a><a href="approach.html">Approach</a><a href="principles.html">Principles</a><a href="results.html">Results</a><a href="food.html">Food tracker</a><a href="team.html">Project team</a><a href="account.html" aria-current="page">Account</a>
+    </nav>
+  </header>
+  <main class="account-page section-wrap" id="top">
+    <header class="account-heading">
+      <p class="eyebrow"><span class="eyebrow-line"></span> YOUR FORM AND FUEL ACCOUNT</p>
+      <h1>Build your fitness profile.</h1>
+      <p>Your details help keep exercise and food suggestions relevant to your goals, routine and needs.</p>
+    </header>
+
+    <section id="auth-panel" class="account-panel" aria-labelledby="auth-title">
+      <div class="account-tabs" role="tablist" aria-label="Account access">
+        <button type="button" role="tab" id="tab-register" aria-selected="true" aria-controls="register-view">Create account</button>
+        <button type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="login-view">Sign in</button>
+      </div>
+      <h2 id="auth-title">Create your account</h2>
+      <p class="account-intro">Use an email address you can access. Your password is stored as a secure hash.</p>
+      <p id="backend-notice" class="account-message" role="status" hidden>Account sign-in needs the Node.js backend. Deploy this project as a web service to enable it.</p>
+
+      <form id="register-form" class="account-form" autocomplete="on">
+        <fieldset>
+          <legend>About you</legend>
+          <div class="account-grid">
+            <label>Full name<input name="fullName" autocomplete="name" minlength="2" maxlength="100" required></label>
+            <label>Phone number<input name="phone" type="tel" autocomplete="tel" minlength="7" maxlength="25" required></label>
+            <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Age<input name="age" type="number" min="13" max="100" inputmode="numeric" required></label>
+            <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><small>Use at least 12 characters.</small></label>
+            <label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Your training profile</legend>
+          <div class="account-grid">
+            <label>Height <span>(cm, optional)</span><input name="heightCm" type="number" min="100" max="240" step="0.1" inputmode="decimal"></label>
+            <label>Weight <span>(kg, optional)</span><input name="weightKg" type="number" min="30" max="350" step="0.1" inputmode="decimal"></label>
+            <label>Primary goal<select name="goal"><option value="">Choose if you like</option><option>General fitness</option><option>Build strength</option><option>Build muscle</option><option>Improve endurance</option><option>Weight management</option><option>Improve mobility</option></select></label>
+            <label>Activity level<select name="activityLevel"><option value="">Choose if you like</option><option>Mostly seated</option><option>Lightly active</option><option>Moderately active</option><option>Very active</option></select></label>
+            <label>Training experience<select name="experience"><option value="">Choose if you like</option><option>New to training</option><option>Some experience</option><option>Experienced</option></select></label>
+            <label>Days available each week<select name="trainingDays"><option value="">Choose if you like</option><option>1–2 days</option><option>3 days</option><option>4 days</option><option>5 or more days</option></select></label>
+            <label>Where do you train?<select name="trainingLocation"><option value="">Choose if you like</option><option>At home</option><option>At a gym</option><option>Both</option><option>Not decided</option></select></label>
+            <label>Equipment you have<input name="equipment" maxlength="300" placeholder="For example: dumbbells, resistance bands"></label>
+            <label>Eating pattern<select name="diet"><option value="">Choose if you like</option><option>No specific pattern</option><option>Vegetarian</option><option>Vegan</option><option>Eggetarian</option><option>Other</option></select></label>
+            <label>Food allergies or intolerances<input name="allergies" maxlength="500" placeholder="Optional"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Health and safety</legend>
+          <div class="account-grid account-grid-single">
+            <label>Injuries, pain or health conditions that affect exercise<textarea name="injuries" rows="3" maxlength="1000" placeholder="Optional. Share only what you are comfortable sharing."></textarea><small>This is sensitive personal information. Do not use this form for urgent or emergency care.</small></label>
+          </div>
+          <label class="consent-check"><input name="healthConsent" type="checkbox" required><span>I agree to store the health and fitness details I provide so the project can personalize my profile. I can delete my account from the account page.</span></label>
+        </fieldset>
+        <button class="button button-red account-submit" type="submit">Create account</button>
+        <p class="account-message" id="register-message" role="status" aria-live="polite"></p>
+      </form>
+
+      <form id="login-form" class="account-form login-form" hidden>
+        <fieldset>
+          <legend>Sign in to your account</legend>
+          <div class="account-grid account-grid-single">
+            <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          </div>
+        </fieldset>
+        <button class="button button-red account-submit" type="submit">Sign in</button>
+        <p class="account-message" id="login-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="profile-panel" class="account-panel profile-panel" hidden aria-labelledby="profile-title">
+      <div class="profile-topline"><div><p class="eyebrow">SIGNED IN</p><h2 id="profile-title">Your fitness profile</h2></div><button type="button" id="logout-button" class="outline-button">Sign out</button></div>
+      <p class="account-intro">Update the details used to shape your recommendations.</p>
+      <form id="profile-form" class="account-form">
+        <div class="account-grid">
+          <label>Full name<input name="fullName" autocomplete="name" required></label>
+          <label>Phone number<input name="phone" type="tel" autocomplete="tel" required></label>
+          <label>Email address<input name="email" type="email" disabled></label>
+          <label>Age<input name="age" type="number" min="13" max="100" required></label>
+          <label>Height (cm)<input name="heightCm" type="number" min="100" max="240" step="0.1"></label>
+          <label>Weight (kg)<input name="weightKg" type="number" min="30" max="350" step="0.1"></label>
+          <label>Primary goal<select name="goal"><option value="">Choose if you like</option><option>General fitness</option><option>Build strength</option><option>Build muscle</option><option>Improve endurance</option><option>Weight management</option><option>Improve mobility</option></select></label>
+          <label>Activity level<select name="activityLevel"><option value="">Choose if you like</option><option>Mostly seated</option><option>Lightly active</option><option>Moderately active</option><option>Very active</option></select></label>
+          <label>Training experience<select name="experience"><option value="">Choose if you like</option><option>New to training</option><option>Some experience</option><option>Experienced</option></select></label>
+          <label>Days available each week<select name="trainingDays"><option value="">Choose if you like</option><option>1–2 days</option><option>3 days</option><option>4 days</option><option>5 or more days</option></select></label>
+          <label>Where do you train?<select name="trainingLocation"><option value="">Choose if you like</option><option>At home</option><option>At a gym</option><option>Both</option><option>Not decided</option></select></label>
+          <label>Equipment you have<input name="equipment" maxlength="300"></label>
+          <label>Eating pattern<select name="diet"><option value="">Choose if you like</option><option>No specific pattern</option><option>Vegetarian</option><option>Vegan</option><option>Eggetarian</option><option>Other</option></select></label>
+          <label>Food allergies or intolerances<input name="allergies" maxlength="500"></label>
+        </div>
+        <label>Injuries, pain or health conditions that affect exercise<textarea name="injuries" rows="3" maxlength="1000"></textarea></label>
+        <button class="button button-red account-submit" type="submit">Save profile</button>
+        <p class="account-message" id="profile-message" role="status" aria-live="polite"></p>
+      </form>
+      <div class="delete-account"><h3>Delete your account</h3><p>This permanently removes your account and saved fitness profile.</p><button type="button" id="delete-button" class="clear-button">Delete my account</button></div>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="wordmark" href="index.html"><span class="mark">F</span><span>FORM AND FUEL</span></a><p>Exercise and Diet Recommendation System</p><a href="#top">Back to top</a></footer>
+  <script src="app.js?v=3"></script>
+  <script src="account.js?v=1"></script>
+</body>
+</html>
